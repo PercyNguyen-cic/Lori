@@ -1,0 +1,84 @@
+export type Phase = 'loading' | 'greeting' | 'select' | 'forage' | 'assemble' | 'reveal';
+
+export type MaterialCategory = 'wood' | 'stone' | 'bone' | 'cordage';
+
+export interface MaterialVariant {
+  id: string;
+  label: string;
+  rawAsset: string;
+  shapedAsset?: string;
+  finalAsset: string;
+  forageX?: number;
+  forageY?: number;
+  /**
+   * Where the item sits in the forage scene, in stage pixels (top-left + size).
+   * When set, the sprite is drawn at exactly this spot so it lines up with the
+   * background painting. Without it the item shows as a placeholder card
+   * centred on forageX/forageY.
+   */
+  forageBox?: { x: number; y: number; w: number; h: number };
+  /**
+   * Handles only: where the head/bit attaches, as a fraction of the handle
+   * sprite (0,0 = top-left, 1,1 = bottom-right).
+   */
+  attach?: { x: number; y: number };
+  /** Lashings only: overrides the paint colour sampled from the sprite. */
+  paintColor?: string;
+}
+
+export interface MaterialSpec {
+  id: string;
+  label: string;
+  category: MaterialCategory;
+  variants: [MaterialVariant, MaterialVariant];
+  /** x position in stage coords (0-5760) where the forage target appears */
+  forageX: number;
+  /** y position in stage coords (0-1080) where the forage target appears */
+  forageY: number;
+  /** station 1 = raw/shaping, station 2 = head/tip attachment, station 3 = binding */
+  station: 1 | 2 | 3;
+}
+
+export interface ToolSpec {
+  id: string;
+  name: string;
+  shortName: string;
+  originRegion: string;
+  cardAsset: string;
+  finalAsset: string;
+  silhouetteAsset: string;
+  materials: [MaterialSpec, MaterialSpec, MaterialSpec];
+  originFact: string;
+  summary: string;
+}
+
+/** A tool with specific variants chosen for each material. */
+export interface ResolvedMaterial {
+  id: string;
+  label: string;
+  variantLabel: string;
+  category: MaterialCategory;
+  rawAsset: string;
+  shapedAsset?: string;
+  finalAsset: string;
+  forageX: number;
+  forageY: number;
+  station: 1 | 2 | 3;
+  attach?: { x: number; y: number };
+  paintColor?: string;
+}
+
+export interface ResolvedTool {
+  id: string;
+  name: string;
+  shortName: string;
+  originRegion: string;
+  cardAsset: string;
+  finalAsset: string;
+  silhouetteAsset: string;
+  materials: [ResolvedMaterial, ResolvedMaterial, ResolvedMaterial];
+  originFact: string;
+  summary: string;
+}
+
+export type PhaseStep = 'shape' | 'attach' | 'bind' | 'done';

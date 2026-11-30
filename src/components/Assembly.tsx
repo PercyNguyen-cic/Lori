@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react';
+import AssetImage from './AssetImage';
+import { useAsset, type LoadedAsset } from '@/game/assets';
+import type { ResolvedTool } from '@/game/types';
+
+/** Default attach point when a handle doesn't define one. */
+const DEFAULT_ATTACH = { x: 0.85, y: 0.2 };
+/** Box used for the handle while it has no art yet. */
+const PLACEHOLDER_HANDLE = 260;
+
+export interface AssemblyLayout {
+  ready: boolean;
+  /** handle size in stage px */
+  w: number;
+  h: number;
+  /** bit (head) box relative to the handle's top-left */
+  bit: { x: number; y: number; w: number; h: number };
+  /** attach point relative to the handle's top-left */
+  attach: { x: number; y: number };
+  handleKeys: string[];
+  bitKeys: string[];
+}
+
+/**
+ * Works out how big the stacked tool is drawn and where the bit sits on the
+ * handle. Both pieces use the same scale, so the size difference you painted
+ * between the handle and the bit is kept.
+ */
+export function useAssemblyLayout(
+  tool: ResolvedTool,
+  shaped: boolean,
+  maxW: number,
+  maxH: number,
+): AssemblyLayout {
+  const [m1, m2] = tool.materials;
+  const handleKeys = shaped && m1.shapedAsset ? [m1.shapedAsset, m1.rawAsset] : [m1.rawAsset];
+  const bitKeys = m2.shapedAsset ? [m2.shapedAsset, m2.rawAsset] : [m2.rawAsset];
+  const handle = useAsset(handleKeys);
+  const bitAsset = useAsset(bitKeys);
+  const attach = m1.attach ?? DEFAULT_ATTACH;
+
+  return layoutFor(handle.asset, bitAsset.asset, attach, maxW, maxH, handle.ready && bitAsset.ready, handleKeys, bitKeys);
+}
+
+function layoutFor(
+  handle: LoadedAsset | null,
+  bit: LoadedAsset | null,
+  attach: { x: number; y: number },
+  maxW: number,
+  maxH: number,
+  ready: boolean,
+  handleKeys: string[],
+  bitKeys: string[],
+): AssemblyLayout {
+  let w = Math.min(PLACEHOLDER_HANDLE, maxW, maxH);
+  let h = w;
+  let scale = 1;
+  if (handle) {
+    scale = Math.min(maxW / handle.w, maxH / handle.h);
+    w = handle.w * scale;
+    h = handle.h * scale;
+  }
+  const bw = handle && bit ? bit.w * scale : w * 0.38;
+  const bh = handle && bit ? bit.h * scale : (bit ? (bit.h / bit.w) * bw : bw);
+  const ax = attach.x * w;
+  const ay = attach.y * h;
+  return {
+    ready,
+    w,
+    h,
+    bit: { x: ax - bw / 2, y: ay - bh / 2, w: bw, h: bh },
+    attach: { x: ax, y: ay },
+    handleKeys,
+    bitKeys,
+  };
+}
+
+/** Fraction of the handle size the paint/overlay area extends past each edge. */
+export const OVERLAY_PAD = 0.35;
+
+interface AssemblyProps {
+  layout: AssemblyLayout;
+  showBit: boolean;
+  /** drawn over the tool in an area OVERLAY_PAD larger on every side (paint layer) */
+  overlay?: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+/** The handle with the bit stacked on top at its attach point. */
+export default function Assembly({ layout, showBit, overlay, className = '', style }: AssemblyProps) {
+  const { w, h, bit } = layout;
+  return (
+    <div className={`relative ${className}`} style={{ width: w, height: h, ...style }}>
+      <AssetImage
+        assetKey={layout.handleKeys[0]}
+        fallbackKey={layout.handleKeys.slice(1)}
+        className="absolute inset-0 w-full h-full"
+        showLabel
+      />
+      {showBit && (
+        <AssetImage
+          assetKey={layout.bitKeys[0]}
+          fallbackKey={layout.bitKeys.slice(1)}
+          className="absolute anim-snap-in"
+          style={{ left: bit.x, top: bit.y, width: bit.w, height: bit.h }}
+          showLabel={false}
+        />
+      )}
+      {overlay && (
+        <div
+          className="absolute"
+          style={{
+            left: `${-OVERLAY_PAD * 100}%`,
+            top: `${-OVERLAY_PAD * 100}%`,
+            width: `${(1 + OVERLAY_PAD * 2) * 100}%`,
+            height: `${(1 + OVERLAY_PAD * 2) * 100}%`,
+          }}
+        >
+          {overlay}
+        </div>
+      )}
+    </div>
+  );
+}
