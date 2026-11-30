@@ -1,9 +1,11 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import Lori from '@/components/Lori';
 import AssetImage from '@/components/AssetImage';
 import Sparkles from '@/components/Sparkles';
+import Portal from '@/components/Portal';
+import FlyingItem, { type Flight } from '@/components/FlyingItem';
 import { Sound } from '@/game/sound';
-import { SCREEN_WIDTH } from '@/game/toolData';
+import { SCREEN_WIDTH, STAGE_HEIGHT } from '@/game/toolData';
 import type {
   ToolSpec,
   ResolvedTool,
@@ -19,80 +21,199 @@ interface ForageProps {
 
 interface ForageOption {
   materialId: string;
+  matIndex: number;
   category: MaterialCategory;
   variant: MaterialVariant;
-  /** centre of the item in stage px */
-  cx: number;
-  cy: number;
+  /** where the sprite sits in the scene, stage px */
+  box: { x: number; y: number; w: number; h: number };
+  hasArt: boolean;
 }
+
+type Box = { x: number; y: number; w: number; h: number };
 
 /** Smallest tap area around an item, so tiny pebbles are still easy to hit. */
 const MIN_HIT = 240;
-/** Lori's compact size in this scene. */
 const LORI_SIZE = 260;
+const PLACEHOLDER = 150;
 
-/** Lori hovers at the top of whichever screen the child last picked from. */
-function loriSpot(screen: number) {
-  return { x: SCREEN_WIDTH * screen + SCREEN_WIDTH / 2 - 400, y: 12 };
+/* The bag: 3 slots, bottom centre of the middle screen. */
+const SLOT_W = 170;
+const SLOT_H = 140;
+const SLOT_GAP = 32;
+const BAG_PAD_X = 40;
+const BAG_PAD_Y = 16;
+const BAG_W = SLOT_W * 3 + SLOT_GAP * 2 + BAG_PAD_X * 2;
+const BAG_H = SLOT_H + BAG_PAD_Y * 2;
+const BAG_X = SCREEN_WIDTH * 1.5 - BAG_W / 2;
+const BAG_Y = STAGE_HEIGHT - 24 - BAG_H;
+const slotCenter = (i: number) => ({
+  x: BAG_X + BAG_PAD_X + SLOT_W / 2 + i * (SLOT_W + SLOT_GAP),
+  y: BAG_Y + BAG_PAD_Y + SLOT_H / 2 - 10,
+});
+
+/** Lori hovers at the top of whichever screen the child last used. */
+const loriSpot = (screen: number) => ({ x: SCREEN_WIDTH * screen + SCREEN_WIDTH / 2 - 400, y: 12 });
+const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WIDTH)));
+
+/** Fit a sprite box inside the bag slot's picture area, keeping its shape. */
+function slotBox(i: number, from: Box): Box {
+  const c = slotCenter(i);
+  const s = Math.min(100 / from.w, 80 / from.h);
+  return { x: c.x - (from.w * s) / 2, y: c.y - (from.h * s) / 2, w: from.w * s, h: from.h * s };
 }
 
 /**
  * Phase 2: the child runs across all 3 screens to find one of each material.
- * Each material has 2 choices hidden in the scene; picking one greys out the
- * other so kids can't take two handles.
  *
- * Items with a `forageBox` are drawn at exactly that spot on top of the
- * background painting. Items without art yet show as placeholder cards.
+ * - Tap an item → it flies into the bag.
+ * - Tap it in the bag, or tap its empty spot → it flies back.
+ * - Tap the other choice of a material you already have → they swap.
+ * - With all 3 in the bag, Lori asks "Let's build?" or "Swap a piece".
+ * - "Let's build!" sucks the bag into a portal on the way to the workshop.
  */
 export function Forage({ tool, onComplete }: ForageProps) {
   const [chosen, setChosen] = useState<Record<string, MaterialVariant>>({});
+  const [landed, setLanded] = useState<Record<string, boolean>>({});
+  const [returning, setReturning] = useState<Record<string, boolean>>({});
+  const [flights, setFlights] = useState<(Flight & { land: () => void })[]>([]);
   const [loriScreen, setLoriScreen] = useState(1);
   const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+  const [confirm, setConfirm] = useState<'ask' | 'swapping'>('ask');
+  const [leaving, setLeaving] = useState(false);
+  const [lastAction, setLastAction] = useState<'pick' | 'return'>('pick');
   const timers = useRef<number[]>([]);
+  const flightId = useRef(0);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const options = useMemo<ForageOption[]>(
     () =>
-      tool.materials.flatMap((mat) =>
-        mat.variants.map((v) => ({
-          materialId: mat.id,
-          category: mat.category,
-          variant: v,
-          cx: v.forageBox ? v.forageBox.x + v.forageBox.w / 2 : (v.forageX ?? mat.forageX),
-          cy: v.forageBox ? v.forageBox.y + v.forageBox.h / 2 : (v.forageY ?? mat.forageY),
-        })),
+      tool.materials.flatMap((mat, matIndex) =>
+        mat.variants.map((v) => {
+          const box = v.forageBox ?? {
+            x: (v.forageX ?? mat.forageX) - PLACEHOLDER / 2,
+            y: (v.forageY ?? mat.forageY) - PLACEHOLDER / 2,
+            w: PLACEHOLDER,
+            h: PLACEHOLDER,
+          };
+          return { materialId: mat.id, matIndex, category: mat.category, variant: v, box, hasArt: Boolean(v.forageBox) };
+        }),
       ),
     [tool],
   );
+  const optionFor = useCallback(
+    (variantId: string) => options.find((o) => o.variant.id === variantId)!,
+    [options],
+  );
 
-  function handleTap(opt: ForageOption) {
-    if (chosen[opt.materialId]) return;
-    Sound.chime();
-    const next = { ...chosen, [opt.materialId]: opt.variant };
-    setChosen(next);
-    setBurst({ x: opt.cx, y: opt.cy, id: Date.now() });
-    setLoriScreen(Math.min(2, Math.max(0, Math.floor(opt.cx / SCREEN_WIDTH))));
+  const fly = useCallback((f: Omit<Flight, 'id'>, land: () => void) => {
+    const id = ++flightId.current;
+    setFlights((fs) => [...fs, { ...f, id, land }]);
+  }, []);
+  const flightsRef = useRef(flights);
+  flightsRef.current = flights;
+  const flightDone = useCallback((id: number) => {
+    flightsRef.current.find((f) => f.id === id)?.land();
+    setFlights((fs) => fs.filter((f) => f.id !== id));
+  }, []);
 
-    if (Object.keys(next).length >= tool.materials.length) {
-      timers.current.push(
-        window.setTimeout(() => {
-          Sound.fanfare();
-          onComplete(resolveTool(tool, next));
-        }, 1800),
+  /** Send a chosen item back from the bag to its spot in the forest. */
+  const putBack = useCallback(
+    (opt: ForageOption) => {
+      const vid = opt.variant.id;
+      setChosen((c) => {
+        const n = { ...c };
+        delete n[opt.materialId];
+        return n;
+      });
+      setLanded((l) => ({ ...l, [opt.materialId]: false }));
+      setReturning((r) => ({ ...r, [vid]: true }));
+      fly(
+        { assetKey: opt.variant.rawAsset, category: opt.category, from: slotBox(opt.matIndex, opt.box), to: opt.box },
+        () => setReturning((r) => ({ ...r, [vid]: false })),
       );
-    }
+    },
+    [fly],
+  );
+
+  /** Fly an item from the forest into its bag slot. */
+  const takeIntoBag = useCallback(
+    (opt: ForageOption) => {
+      setChosen((c) => ({ ...c, [opt.materialId]: opt.variant }));
+      setLanded((l) => ({ ...l, [opt.materialId]: false }));
+      fly(
+        { assetKey: opt.variant.rawAsset, category: opt.category, from: opt.box, to: slotBox(opt.matIndex, opt.box) },
+        () => {
+          setLanded((l) => ({ ...l, [opt.materialId]: true }));
+          Sound.pop();
+        },
+      );
+    },
+    [fly],
+  );
+
+  function tapItem(opt: ForageOption) {
+    if (leaving) return;
+    const current = chosen[opt.materialId];
+    if (current?.id === opt.variant.id) return;
+    // can't swap while the current piece is still flying
+    if (current && !landed[opt.materialId]) return;
+    Sound.chime();
+    if (current) putBack(optionFor(current.id)); // swap
+    takeIntoBag(opt);
+    setBurst({ x: opt.box.x + opt.box.w / 2, y: opt.box.y + opt.box.h / 2, id: Date.now() });
+    setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
+    setLastAction('pick');
+  }
+
+  function tapReturn(materialId: string) {
+    const v = chosen[materialId];
+    if (!v || leaving || !landed[materialId]) return;
+    Sound.whoosh();
+    const opt = optionFor(v.id);
+    putBack(opt);
+    setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
+    setLastAction('return');
   }
 
   const count = Object.keys(chosen).length;
-  const loriMessage =
-    count === 0
-      ? `Find 3 materials for the ${tool.shortName}! Look across all 3 screens!`
-      : count === 1
-        ? 'Great pick! Find 2 more!'
-        : count === 2
-          ? 'Almost there! Just 1 more to find!'
-          : 'You found them all! To the workshop!';
+  const full = count === tool.materials.length && tool.materials.every((m) => landed[m.id]);
+
+  // Every time the bag fills up again, Lori asks again.
+  useEffect(() => {
+    if (full) setConfirm('ask');
+  }, [full]);
+
+  function letsBuild() {
+    if (!full || leaving) return;
+    setLeaving(true);
+    Sound.whoosh();
+    timers.current.push(window.setTimeout(() => Sound.sparkle(), 350));
+    timers.current.push(
+      window.setTimeout(() => {
+        Sound.fanfare();
+        onComplete(resolveTool(tool, chosen));
+      }, 1500),
+    );
+  }
+
+  const loriMessage = leaving
+    ? 'Into my time portal! Off to the workshop!'
+    : full
+      ? confirm === 'ask'
+        ? 'Do you like your pieces? Let’s build, or swap one!'
+        : 'Tap a piece in your bag, or tap the other choice, to swap it!'
+      : count === 0
+        ? lastAction === 'return'
+          ? 'Pick a new piece!'
+          : `Find 3 materials for the ${tool.shortName}! Look across all 3 screens!`
+        : lastAction === 'return'
+          ? 'Put back! Now pick the other one!'
+          : count === 1
+            ? 'Great pick! Find 2 more!'
+            : count === 2
+              ? 'Almost there! Just 1 more to find!'
+              : 'Nice! Into the bag it goes!';
   const spot = loriSpot(loriScreen);
 
   return (
@@ -104,149 +225,190 @@ export function Forage({ tool, onComplete }: ForageProps) {
       />
 
       {options.map((opt) => {
-        const picked = chosen[opt.materialId];
-        const isThis = picked?.id === opt.variant.id;
-        const lockedOut = Boolean(picked) && !isThis;
-        return opt.variant.forageBox ? (
-          <SceneItem key={opt.variant.id} opt={opt} picked={isThis} lockedOut={lockedOut} onTap={() => handleTap(opt)} />
-        ) : (
-          <PlaceholderItem key={opt.variant.id} opt={opt} picked={isThis} lockedOut={lockedOut} onTap={() => handleTap(opt)} />
+        const pick = chosen[opt.materialId];
+        const isThis = pick?.id === opt.variant.id;
+        const hidden = isThis || returning[opt.variant.id];
+        const swapTarget = Boolean(pick) && !isThis;
+        return (
+          <SceneItem
+            key={opt.variant.id}
+            opt={opt}
+            hidden={Boolean(hidden)}
+            ghost={isThis && Boolean(landed[opt.materialId])}
+            swapTarget={swapTarget}
+            disabled={leaving}
+            onTap={() => (isThis ? tapReturn(opt.materialId) : tapItem(opt))}
+          />
         );
       })}
 
-      {burst && <Sparkles key={burst.id} x={burst.x} y={burst.y} count={18} />}
+      {burst && <Sparkles key={burst.id} x={burst.x} y={burst.y} count={16} />}
 
-      {/* Bag — the 3 material slots, bottom centre of the middle screen */}
+      {/* Portal the bag gets sucked into */}
+      <Portal x={SCREEN_WIDTH * 1.5} y={BAG_Y - 70} w={560} open={leaving} zIndex={19} />
+
+      {/* Bag */}
       <div
-        className="absolute z-20 flex items-center gap-8 rounded-[2rem] bg-slate-900/75 backdrop-blur-md px-10 py-4 border-4 border-white/20 shadow-2xl pointer-events-none"
-        style={{ left: '50%', bottom: 24, transform: 'translateX(-50%)' }}
-      >
-        {tool.materials.map((mat, i) => {
-          const pick = chosen[mat.id];
-          return (
-            <div
-              key={mat.id}
-              className="relative flex flex-col items-center justify-center rounded-2xl border-4 transition-all"
-              style={{
-                width: 170,
-                height: 140,
-                borderColor: pick ? '#4ade80' : 'rgba(255,255,255,0.3)',
-                backgroundColor: pick ? 'rgba(74,222,128,0.2)' : 'rgba(0,0,0,0.35)',
-              }}
-            >
-              {pick ? (
-                <div className="anim-speech-pop flex flex-col items-center">
-                  <div className="w-24 h-20 flex items-center justify-center">
-                    <AssetImage
-                      assetKey={pick.rawAsset}
-                      category={mat.category}
-                      className="max-w-full max-h-full object-contain"
-                      showLabel={false}
-                    />
-                  </div>
-                  <span className="text-base font-bold text-green-200 mt-1 truncate max-w-[150px]">
-                    {pick.label}
-                  </span>
-                  <div className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-green-500 flex items-center justify-center text-white text-xl font-extrabold shadow-lg">
-                    ✓
-                  </div>
+        className="absolute rounded-[2rem] bg-slate-900/75 backdrop-blur-md border-4 border-white/20 shadow-2xl"
+        style={{ left: BAG_X - 4, top: BAG_Y - 4, width: BAG_W + 8, height: BAG_H + 8, zIndex: 20 }}
+      />
+      {tool.materials.map((mat, i) => {
+        const pick = chosen[mat.id];
+        const shown = pick && landed[mat.id];
+        const c = slotCenter(i);
+        return (
+          <button
+            key={mat.id}
+            onPointerDown={() => tapReturn(mat.id)}
+            disabled={!shown || leaving}
+            className="absolute flex flex-col items-center justify-center rounded-2xl border-4 transition-colors"
+            style={{
+              left: c.x - SLOT_W / 2,
+              top: BAG_Y + BAG_PAD_Y,
+              width: SLOT_W,
+              height: SLOT_H,
+              zIndex: 21,
+              borderColor: shown ? '#4ade80' : 'rgba(255,255,255,0.3)',
+              backgroundColor: shown ? 'rgba(74,222,128,0.2)' : 'rgba(0,0,0,0.35)',
+            }}
+          >
+            {shown ? (
+              <div
+                className={`flex flex-col items-center ${leaving ? 'anim-portal-suck' : ''}`}
+                style={{ ['--rise' as string]: '170px', animationDelay: `${i * 0.12}s` }}
+              >
+                <div className="w-[100px] h-20 flex items-center justify-center">
+                  <AssetImage
+                    assetKey={pick.rawAsset}
+                    category={mat.category}
+                    className="max-w-full max-h-full object-contain"
+                    showLabel={false}
+                  />
                 </div>
-              ) : (
-                <>
-                  <span className="text-white/50 text-5xl font-bold">?</span>
-                  <span className="text-sm font-bold text-amber-200/80 mt-1 uppercase tracking-wider">
-                    {i + 1}: {mat.category}
-                  </span>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                <span className="text-base font-bold text-green-200 mt-1 truncate max-w-[150px]">{pick.label}</span>
+                {!leaving && (
+                  <div className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-sky-500 border-2 border-white flex items-center justify-center text-white text-xl font-extrabold shadow-lg">
+                    ↩
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <span className="text-white/50 text-5xl font-bold">?</span>
+                <span className="text-sm font-bold text-amber-200/80 mt-1 uppercase tracking-wider">
+                  {i + 1}: {mat.category}
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
 
-      <Lori pose="talk" message={loriMessage} x={spot.x} y={spot.y} size={LORI_SIZE} bubble="right" />
+      {flights.map((f) => (
+        <FlyingItem key={f.id} flight={f} onDone={flightDone} />
+      ))}
+
+      <Lori pose={full ? 'wave' : 'talk'} message={loriMessage} x={spot.x} y={spot.y} size={LORI_SIZE} bubble="right" />
+
+      {/* Lori's question, right under her so it's on the screen the kid is at */}
+      {full && !leaving && (
+        <div
+          className="absolute flex gap-6 anim-speech-pop"
+          style={{
+            left: spot.x + 20,
+            top: 300,
+            zIndex: 41,
+            transition: 'left 1.3s cubic-bezier(0.45, 0, 0.25, 1)',
+          }}
+        >
+          <button
+            onPointerDown={letsBuild}
+            className="anim-play-pulse rounded-full bg-gradient-to-r from-green-400 to-emerald-500 px-10 py-5 text-4xl font-extrabold text-white shadow-2xl border-4 border-white/70"
+          >
+            Let’s build!
+          </button>
+          {confirm === 'ask' && (
+            <button
+              onPointerDown={() => {
+                Sound.pop();
+                setConfirm('swapping');
+              }}
+              className="rounded-full bg-gradient-to-r from-sky-400 to-blue-500 px-8 py-5 text-3xl font-extrabold text-white shadow-2xl border-4 border-white/70"
+            >
+              Swap a piece
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 interface ItemProps {
   opt: ForageOption;
-  picked: boolean;
-  lockedOut: boolean;
+  /** picked (in the bag) or flying back */
+  hidden: boolean;
+  /** show a faint "put back" ghost where the picked item was */
+  ghost: boolean;
+  /** the other choice of a material already in the bag */
+  swapTarget: boolean;
+  disabled: boolean;
   onTap: () => void;
 }
 
-/** A painted item sitting in the background scene, with a generous tap area. */
-function SceneItem({ opt, picked, lockedOut, onTap }: ItemProps) {
-  const box = opt.variant.forageBox!;
+/** An item in the forest scene (your art, or a placeholder card), with a generous tap area. */
+function SceneItem({ opt, hidden, ghost, swapTarget, disabled, onTap }: ItemProps) {
+  const { box } = opt;
   const hitW = Math.max(box.w + 80, MIN_HIT);
   const hitH = Math.max(box.h + 80, MIN_HIT);
-  const left = opt.cx - hitW / 2;
-  const top = opt.cy - hitH / 2;
+  const left = box.x + box.w / 2 - hitW / 2;
+  const top = box.y + box.h / 2 - hitH / 2;
+  const tappable = !disabled && (!hidden || ghost);
 
   return (
     <button
-      onPointerDown={onTap}
-      disabled={picked || lockedOut}
+      onPointerDown={tappable ? onTap : undefined}
       aria-label={opt.variant.label}
-      className="absolute z-10"
-      style={{ left, top, width: hitW, height: hitH, pointerEvents: picked || lockedOut ? 'none' : 'auto' }}
+      className="absolute"
+      style={{ left, top, width: hitW, height: hitH, zIndex: 10, pointerEvents: tappable ? 'auto' : 'none' }}
     >
       <div
-        className={picked ? 'anim-collect' : lockedOut ? '' : 'anim-item-glow'}
+        className={hidden ? (ghost ? 'anim-ghost-pulse' : '') : swapTarget ? '' : 'anim-item-glow'}
         style={{
           position: 'absolute',
           left: box.x - left,
           top: box.y - top,
           width: box.w,
           height: box.h,
-          opacity: lockedOut ? 0.35 : 1,
-          filter: lockedOut ? 'grayscale(1)' : undefined,
-          transition: 'opacity 0.4s, filter 0.4s',
+          opacity: hidden ? (ghost ? undefined : 0) : swapTarget ? 0.55 : 1,
+          filter: hidden && ghost ? 'grayscale(1) brightness(1.8)' : swapTarget ? 'grayscale(0.7)' : undefined,
+          transition: 'opacity 0.3s, filter 0.3s',
         }}
       >
-        <AssetImage assetKey={opt.variant.rawAsset} category={opt.category} className="w-full h-full" showLabel={false} />
+        {opt.hasArt ? (
+          <AssetImage assetKey={opt.variant.rawAsset} category={opt.category} className="w-full h-full" showLabel={false} />
+        ) : (
+          <div className="w-full h-full rounded-3xl bg-black/30 border-4 border-amber-300/60 p-3 flex items-center justify-center">
+            <AssetImage
+              assetKey={opt.variant.rawAsset}
+              category={opt.category}
+              className="max-w-full max-h-full object-contain"
+              style={{ width: '100%', height: '100%' }}
+              showLabel={false}
+            />
+          </div>
+        )}
       </div>
-      {!picked && (
+      {(!hidden || ghost) && (
         <span
           className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1 text-xl font-extrabold shadow-lg ${
-            lockedOut ? 'bg-slate-800/50 text-white/50' : 'bg-slate-900/70 text-amber-100'
+            ghost ? 'bg-sky-600/90 text-white' : swapTarget ? 'bg-slate-800/70 text-white/80' : 'bg-slate-900/70 text-amber-100'
           }`}
           style={{ top: Math.min(hitH - 8, box.y - top + box.h + 12) }}
         >
-          {opt.variant.label}
+          {ghost ? '↩ Put back' : swapTarget ? `⇄ Swap: ${opt.variant.label}` : opt.variant.label}
         </span>
       )}
-    </button>
-  );
-}
-
-/** Card used for items that don't have art in the scene yet. */
-function PlaceholderItem({ opt, picked, lockedOut, onTap }: ItemProps) {
-  return (
-    <button
-      onPointerDown={onTap}
-      disabled={picked || lockedOut}
-      className={`absolute z-10 flex flex-col items-center justify-center p-3 rounded-3xl transition-all duration-300 ${
-        picked
-          ? 'anim-collect'
-          : lockedOut
-            ? 'opacity-25 grayscale pointer-events-none scale-90'
-            : 'anim-pulse-glow bg-black/30 border-4 border-amber-300/60 backdrop-blur-sm'
-      }`}
-      style={{ left: opt.cx - 110, top: opt.cy - 110, width: 220, height: 220 }}
-    >
-      <div className="w-full h-28 flex items-center justify-center pointer-events-none">
-        <AssetImage
-          assetKey={opt.variant.rawAsset}
-          category={opt.category}
-          className="max-w-full max-h-full object-contain drop-shadow-xl"
-          showLabel={false}
-        />
-      </div>
-      <span className="text-base font-extrabold text-white mt-2 text-center leading-tight drop-shadow-md px-2 pointer-events-none">
-        {opt.variant.label}
-      </span>
     </button>
   );
 }

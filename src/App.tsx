@@ -6,7 +6,7 @@ import { Greeting, Select } from '@/game/phases/Phase1';
 import { Forage } from '@/game/phases/Phase2';
 import { Assemble } from '@/game/phases/Phase3';
 import { Reveal } from '@/game/phases/Phase4';
-import { Sound } from '@/game/sound';
+import { Sound, Music } from '@/game/sound';
 import type { Phase, ToolSpec, ResolvedTool } from '@/game/types';
 
 export default function App() {
@@ -18,6 +18,7 @@ export default function App() {
   /* Loading → Greeting */
   const handleLoadingStart = useCallback(() => {
     Sound.unlock();
+    Music.start();
     setPhase('greeting');
   }, []);
 

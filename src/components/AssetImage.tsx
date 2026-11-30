@@ -65,7 +65,9 @@ export default function AssetImage({
     const filename = assetPath(assetKey).split('/').pop() || `${assetKey}.png`;
     return (
       <div
-        className={`flex flex-col items-center justify-center text-center rounded-lg border-4 border-dashed ${className}`}
+        className={`flex flex-col items-center justify-center text-center ${
+          showLabel ? 'rounded-lg border-4 border-dashed' : ''
+        } ${className}`}
         style={{
           backgroundColor: colors.bg + 'CC',
           borderColor: colors.border,

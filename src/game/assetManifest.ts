@@ -25,15 +25,27 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   bg_museum: { path: '/assets/backgrounds/bg_museum.png', label: 'Museum display room' },
   bg_goodbye: { path: '/assets/backgrounds/bg_goodbye.png', label: 'Goodbye screen background' },
 
+  // ---- Effects ----
+  portal: { path: '/assets/effects/portal.png', label: 'Time portal (spins; seen from slightly above)' },
+
+  // ---- Historical photos (museum screen, left) ----
+  bow_history_1: { path: '/assets/history/bow_history_1.jpg', label: 'Bow & arrow in use — historical photo 1' },
+  bow_history_2: { path: '/assets/history/bow_history_2.jpg', label: 'Bow & arrow in use — historical photo 2' },
+  bow_history_3: { path: '/assets/history/bow_history_3.jpg', label: 'Bow & arrow in use — historical photo 3' },
+  adze_history_1: { path: '/assets/history/adze_history_1.jpg', label: 'Adze in use — historical photo 1' },
+  adze_history_2: { path: '/assets/history/adze_history_2.jpg', label: 'Adze in use — historical photo 2' },
+  adze_history_3: { path: '/assets/history/adze_history_3.jpg', label: 'Adze in use — historical photo 3' },
+  spear_history_1: { path: '/assets/history/spear_history_1.jpg', label: 'Fishing spear in use — historical photo 1' },
+  spear_history_2: { path: '/assets/history/spear_history_2.jpg', label: 'Fishing spear in use — historical photo 2' },
+  spear_history_3: { path: '/assets/history/spear_history_3.jpg', label: 'Fishing spear in use — historical photo 3' },
+
   // ---- Conveyor ----
   conveyor_strip: { path: '/assets/tools/conveyor_strip.png', label: 'Conveyor belt strip' },
 
   // ---- Bow & Arrow ----
   bow_card: { path: '/assets/tools/bow_card.png', label: 'Bow & Arrow card' },
   bow_branch_dogwood_raw: { path: '/assets/tools/bow_branch_dogwood_raw.png', label: 'Raw dogwood branch' },
-  bow_branch_dogwood_shaped: { path: '/assets/tools/bow_branch_dogwood_shaped.png', label: 'Shaped dogwood shaft' },
   bow_branch_ash_raw: { path: '/assets/tools/bow_branch_ash_raw.png', label: 'Raw ash branch' },
-  bow_branch_ash_shaped: { path: '/assets/tools/bow_branch_ash_shaped.png', label: 'Shaped ash shaft' },
   bow_stone_chert_raw: { path: '/assets/tools/bow_stone_chert_raw.png', label: 'Raw chert chunk' },
   bow_stone_chert_shaped: { path: '/assets/tools/bow_stone_chert_shaped.png', label: 'Chipped chert point' },
   bow_stone_flint_raw: { path: '/assets/tools/bow_stone_flint_raw.png', label: 'Raw flint chunk' },
@@ -41,14 +53,11 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   bow_feather_sinew: { path: '/assets/tools/bow_feather_sinew.png', label: 'Turkey feather + sinew' },
   bow_feather_cord: { path: '/assets/tools/bow_feather_cord.png', label: 'Turkey feather + plant cordage' },
   bow_final: { path: '/assets/tools/bow_final.png', label: 'Completed bow & arrow' },
-  bow_silhouette: { path: '/assets/tools/bow_silhouette.png', label: 'Bow & arrow in use' },
 
   // ---- Adze ----
   adze_card: { path: '/assets/tools/adze_card.png', label: 'Adze card' },
   adze_handle_maple_raw: { path: '/assets/tools/adze_handle_maple_raw.png', label: 'Raw maple handle' },
-  adze_handle_maple_shaped: { path: '/assets/tools/adze_handle_maple_shaped.png', label: 'Shaped maple handle' },
   adze_handle_antler_raw: { path: '/assets/tools/adze_handle_antler_raw.png', label: 'Raw elk antler handle' },
-  adze_handle_antler_shaped: { path: '/assets/tools/adze_handle_antler_shaped.png', label: 'Shaped elk antler handle' },
   adze_stone_basalt_raw: { path: '/assets/tools/adze_stone_basalt_raw.png', label: 'Raw basalt chunk' },
   adze_stone_basalt_shaped: { path: '/assets/tools/adze_stone_basalt_shaped.png', label: 'Ground basalt bit' },
   adze_stone_greenstone_raw: { path: '/assets/tools/adze_stone_greenstone_raw.png', label: 'Raw greenstone chunk' },
@@ -56,14 +65,11 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   adze_lashing_rawhide: { path: '/assets/tools/adze_lashing_rawhide.png', label: 'Wet rawhide lashing' },
   adze_lashing_spruce: { path: '/assets/tools/adze_lashing_spruce.png', label: 'Spruce root lashing' },
   adze_final: { path: '/assets/tools/adze_final.png', label: 'Completed adze' },
-  adze_silhouette: { path: '/assets/tools/adze_silhouette.png', label: 'Adze in use' },
 
   // ---- Fishing Spear ----
   spear_card: { path: '/assets/tools/spear_card.png', label: 'Fishing Spear card' },
   spear_pole_cedar_raw: { path: '/assets/tools/spear_pole_cedar_raw.png', label: 'Raw cedar pole' },
-  spear_pole_cedar_shaped: { path: '/assets/tools/spear_pole_cedar_shaped.png', label: 'Shaped cedar shaft' },
   spear_pole_pine_raw: { path: '/assets/tools/spear_pole_pine_raw.png', label: 'Raw pine pole' },
-  spear_pole_pine_shaped: { path: '/assets/tools/spear_pole_pine_shaped.png', label: 'Shaped pine shaft' },
   spear_prong_bone_raw: { path: '/assets/tools/spear_prong_bone_raw.png', label: 'Raw bone prongs' },
   spear_prong_bone_shaped: { path: '/assets/tools/spear_prong_bone_shaped.png', label: 'Carved bone prongs' },
   spear_prong_antler_raw: { path: '/assets/tools/spear_prong_antler_raw.png', label: 'Raw antler prongs' },
@@ -71,7 +77,6 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   spear_cordage_milkweed: { path: '/assets/tools/spear_cordage_milkweed.png', label: 'Milkweed cordage + resin' },
   spear_cordage_nettle: { path: '/assets/tools/spear_cordage_nettle.png', label: 'Nettle cordage + resin' },
   spear_final: { path: '/assets/tools/spear_final.png', label: 'Completed fishing spear' },
-  spear_silhouette: { path: '/assets/tools/spear_silhouette.png', label: 'Spear in use' },
 };
 
 export function assetLabel(key: string): string {

@@ -126,3 +126,170 @@ export const Sound = {
     );
   },
 };
+
+/* ───────────────────────── Background music ─────────────────────────
+ * If public/assets/audio/music.mp3 exists it is looped. Otherwise a short
+ * original tune (written for this game, free to use) is played with the
+ * Web Audio synth below. Press M to mute/unmute.
+ */
+export const MUSIC_FILE = '/assets/audio/music.mp3';
+/** overall music loudness, 0..1 (sound effects aren't affected) */
+export const MUSIC_VOLUME = 0.35;
+
+const BPM = 100;
+const EIGHTH = 60 / BPM / 2;
+const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+
+// Notes as MIDI numbers, one per eighth note; 0 = rest. 8 bars, C pentatonic.
+// prettier-ignore
+const MELODY = [
+  76, 0, 79, 0, 81, 79, 76, 0,
+  74, 0, 76, 74, 72, 0, 0, 0,
+  76, 0, 79, 0, 81, 84, 81, 79,
+  76, 0, 0, 0, 74, 0, 0, 0,
+  69, 0, 72, 0, 74, 76, 74, 72,
+  69, 0, 67, 0, 69, 0, 72, 0,
+  74, 0, 76, 79, 76, 74, 72, 74,
+  72, 0, 0, 0, 0, 0, 0, 0,
+];
+/** bass root per bar (plays on beats 1 and 3, fifth on 2 and 4) */
+const BASS = [48, 43, 45, 40, 41, 48, 43, 48];
+/** soft chord per bar */
+const CHORDS = [
+  [60, 64, 67], [59, 62, 67], [57, 60, 64], [55, 59, 64],
+  [57, 60, 65], [55, 60, 64], [55, 59, 62], [55, 60, 64],
+];
+
+let musicBus: GainNode | null = null;
+let musicTimer: number | null = null;
+let musicStep = 0;
+let musicNext = 0;
+let musicMode: 'off' | 'file' | 'synth' = 'off';
+let musicMuted = false;
+let musicEl: HTMLAudioElement | null = null;
+
+function bus(): GainNode {
+  const ac = getCtx();
+  if (!musicBus) {
+    musicBus = ac.createGain();
+    musicBus.gain.value = musicMuted ? 0 : MUSIC_VOLUME;
+    musicBus.connect(ac.destination);
+  }
+  return musicBus;
+}
+
+/** kalimba-like pluck: fundamental + soft bell overtone, quick decay */
+function pluck(freq: number, t: number, vol: number, decay = 0.55) {
+  const ac = getCtx();
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  g.connect(bus());
+  [
+    { mult: 1, type: 'sine' as OscillatorType, v: 1 },
+    { mult: 4, type: 'sine' as OscillatorType, v: 0.12 },
+  ].forEach(({ mult, type, v }) => {
+    const o = ac.createOscillator();
+    const og = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq * mult, t);
+    og.gain.value = v;
+    o.connect(og);
+    og.connect(g);
+    o.start(t);
+    o.stop(t + decay + 0.05);
+  });
+}
+
+function shaker(t: number, vol: number) {
+  const ac = getCtx();
+  const len = Math.floor(ac.sampleRate * 0.05);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 6000;
+  const g = ac.createGain();
+  g.gain.value = vol;
+  src.connect(hp);
+  hp.connect(g);
+  g.connect(bus());
+  src.start(t);
+}
+
+function playStep(step: number, t: number) {
+  const bar = Math.floor(step / 8);
+  const pos = step % 8;
+  const note = MELODY[step];
+  if (note) pluck(midi(note), t, 0.22);
+  if (pos % 2 === 0) {
+    const root = BASS[bar];
+    pluck(midi(pos === 0 || pos === 4 ? root : root + 7), t, 0.2, 0.4);
+  }
+  if (pos === 0) CHORDS[bar].forEach((n) => pluck(midi(n), t + 0.01, 0.05, 1.6));
+  if (pos % 2 === 1) shaker(t, 0.05);
+}
+
+function startSynth() {
+  if (musicMode !== 'off') return;
+  musicMode = 'synth';
+  const ac = getCtx();
+  musicNext = ac.currentTime + 0.1;
+  musicStep = 0;
+  musicTimer = window.setInterval(() => {
+    while (musicNext < ac.currentTime + 0.3) {
+      playStep(musicStep, musicNext);
+      musicNext += EIGHTH;
+      musicStep = (musicStep + 1) % MELODY.length;
+    }
+  }, 100);
+}
+
+export const Music = {
+  /** Call from a tap (browsers only allow audio after the first touch). */
+  start() {
+    if (musicMode !== 'off' || musicEl) return;
+    const el = new Audio(MUSIC_FILE);
+    musicEl = el;
+    el.loop = true;
+    el.volume = musicMuted ? 0 : MUSIC_VOLUME;
+    let settled = false;
+    const fallback = () => {
+      if (settled) return;
+      settled = true;
+      el.pause();
+      musicEl = null;
+      startSynth();
+    };
+    el.addEventListener('error', fallback, { once: true });
+    el.play()
+      .then(() => {
+        if (settled) return;
+        settled = true;
+        musicMode = 'file';
+      })
+      .catch(fallback);
+    window.setTimeout(() => {
+      if (!settled) fallback();
+    }, 2500);
+  },
+
+  toggleMute(): boolean {
+    musicMuted = !musicMuted;
+    if (musicBus) musicBus.gain.setTargetAtTime(musicMuted ? 0 : MUSIC_VOLUME, getCtx().currentTime, 0.05);
+    if (musicEl) musicEl.volume = musicMuted ? 0 : MUSIC_VOLUME;
+    return musicMuted;
+  },
+
+  stop() {
+    if (musicTimer !== null) clearInterval(musicTimer);
+    musicTimer = null;
+    musicEl?.pause();
+    musicEl = null;
+    musicMode = 'off';
+  },
+};

@@ -10,6 +10,10 @@ export const TAPS_TO_SHAPE = 4;
 export const IDLE_WARN_SECONDS = 60;
 /** Seconds the "Still there?" countdown runs before resetting to the title screen */
 export const IDLE_COUNTDOWN_SECONDS = 15;
+/** Seconds of no touches on the museum screen before it moves to goodbye by itself */
+export const REVEAL_IDLE_SECONDS = 20;
+/** The goodbye screen counts down from this, then returns to the title screen */
+export const GOODBYE_COUNTDOWN = 5;
 
 export const TOOLS: ToolSpec[] = [
   {
@@ -30,8 +34,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'bow_branch_dogwood',
             label: 'Dogwood Branch',
             rawAsset: 'bow_branch_dogwood_raw',
-            shapedAsset: 'bow_branch_dogwood_shaped',
-            finalAsset: 'bow_branch_dogwood_shaped',
+            finalAsset: 'bow_branch_dogwood_raw',
             forageX: 880,
             forageY: 480,
           },
@@ -39,8 +42,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'bow_branch_ash',
             label: 'Ash Branch',
             rawAsset: 'bow_branch_ash_raw',
-            shapedAsset: 'bow_branch_ash_shaped',
-            finalAsset: 'bow_branch_ash_shaped',
+            finalAsset: 'bow_branch_ash_raw',
             forageX: 1450,
             forageY: 700,
           },
@@ -127,8 +129,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'adze_handle_maple',
             label: 'Maple Handle',
             rawAsset: 'adze_handle_maple_raw',
-            shapedAsset: 'adze_handle_maple_shaped',
-            finalAsset: 'adze_handle_maple_shaped',
+            finalAsset: 'adze_handle_maple_raw',
             forageX: 1275,
             forageY: 688,
             forageBox: { x: 1154, y: 484, w: 243, h: 409 },
@@ -138,8 +139,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'adze_handle_antler',
             label: 'Elk Antler Handle',
             rawAsset: 'adze_handle_antler_raw',
-            shapedAsset: 'adze_handle_antler_shaped',
-            finalAsset: 'adze_handle_antler_shaped',
+            finalAsset: 'adze_handle_antler_raw',
             forageX: 764,
             forageY: 595,
             forageBox: { x: 583, y: 512, w: 363, h: 167 },
@@ -232,8 +232,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'spear_pole_cedar',
             label: 'Cedar Pole',
             rawAsset: 'spear_pole_cedar_raw',
-            shapedAsset: 'spear_pole_cedar_shaped',
-            finalAsset: 'spear_pole_cedar_shaped',
+            finalAsset: 'spear_pole_cedar_raw',
             forageX: 860,
             forageY: 480,
           },
@@ -241,8 +240,7 @@ export const TOOLS: ToolSpec[] = [
             id: 'spear_pole_pine',
             label: 'Pine Pole',
             rawAsset: 'spear_pole_pine_raw',
-            shapedAsset: 'spear_pole_pine_shaped',
-            finalAsset: 'spear_pole_pine_shaped',
+            finalAsset: 'spear_pole_pine_raw',
             forageX: 1460,
             forageY: 720,
           },
@@ -312,6 +310,29 @@ export const TOOLS: ToolSpec[] = [
       'A three-pronged spear with barbed bone tips and cordage binding. Great Lakes and Pacific Northwest peoples used it to catch fish in shallow rivers.',
   },
 ];
+
+/**
+ * Historical photos shown on the left screen of the museum reveal.
+ * Put the images in public/assets/history/ (see ASSET_GUIDE.md) and fill
+ * in each caption — include who/where/when and the photo credit.
+ */
+export const HISTORY_PHOTOS: Record<string, { asset: string; caption: string }[]> = {
+  bow: [
+    { asset: 'bow_history_1', caption: '' },
+    { asset: 'bow_history_2', caption: '' },
+    { asset: 'bow_history_3', caption: '' },
+  ],
+  adze: [
+    { asset: 'adze_history_1', caption: '' },
+    { asset: 'adze_history_2', caption: '' },
+    { asset: 'adze_history_3', caption: '' },
+  ],
+  spear: [
+    { asset: 'spear_history_1', caption: '' },
+    { asset: 'spear_history_2', caption: '' },
+    { asset: 'spear_history_3', caption: '' },
+  ],
+};
 
 export function getTool(id: string): ToolSpec {
   return TOOLS.find((t) => t.id === id) ?? TOOLS[0];

@@ -168,3 +168,33 @@ body,
   to { transform: rotate(360deg); }
 }
 .anim-dash-spin { animation: dash-spin 8s linear infinite; }
+
+/* Time portal */
+@keyframes portal-spin {
+  to { transform: rotate(360deg); }
+}
+.anim-portal-spin { animation: portal-spin 2.4s linear infinite; }
+
+/* Item falling out of a portal (set --drop to the fall distance in px) */
+@keyframes portal-drop {
+  0% { transform: translateY(calc(var(--drop, 300px) * -1)) scale(0.2); opacity: 0; }
+  15% { opacity: 1; }
+  70% { transform: translateY(12px) scale(1.04, 0.94); opacity: 1; }
+  85% { transform: translateY(-10px) scale(0.98, 1.03); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.anim-portal-drop { animation: portal-drop 0.9s cubic-bezier(0.5, 0, 0.6, 1) both; }
+
+/* Items being sucked up into a portal */
+@keyframes portal-suck {
+  0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(calc(var(--rise, 200px) * -1)) scale(0) rotate(540deg); opacity: 0; }
+}
+.anim-portal-suck { animation: portal-suck 0.8s cubic-bezier(0.55, 0, 0.9, 0.4) both; }
+
+/* Empty spot left behind in the forest */
+@keyframes ghost-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.7; }
+}
+.anim-ghost-pulse { animation: ghost-pulse 1.6s ease-in-out infinite; }

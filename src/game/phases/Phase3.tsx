@@ -1,9 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import Lori from '@/components/Lori';
 import AssetImage, { CATEGORY_COLORS } from '@/components/AssetImage';
-import Assembly, { useAssemblyLayout, OVERLAY_PAD } from '@/components/Assembly';
+import Assembly, { useAssemblyLayout, OVERLAY_PAD, CHIP_CLIPS } from '@/components/Assembly';
 import PaintLayer from '@/components/PaintLayer';
 import Sparkles from '@/components/Sparkles';
+import Portal from '@/components/Portal';
 import { Sound } from '@/game/sound';
 import { useAsset, useSpriteColor } from '@/game/assets';
 import { TAPS_TO_SHAPE, STAGE_WIDTH } from '@/game/toolData';
@@ -18,34 +19,60 @@ interface AssembleProps {
 const STATION_X = [960, 2880, 4800]; // centre of each screen
 const BELT_Y = 700;
 const BELT_H = 120;
-/** the tool rests with its bottom edge here */
+/** pieces rest with their bottom edge here */
 const TOOL_BOTTOM = BELT_Y + 30;
 const TOOL_MAX_W = 520;
 const TOOL_MAX_H = 400;
+/** the stone is drawn at least this big while it's being chipped / dragged */
+const STONE_WORK = 210;
 const BELT_MS = 1700;
 const LORI_SIZE = 260;
-/** how close (stage px) the bit must be dropped to its spot */
+/** how close (stage px) the stone must be dropped to its spot on the handle */
 const SNAP_DIST = 220;
 const PAINT_RADIUS = 70;
+/** portal heights above each station */
+const PORTAL_Y = [300, 260, 170];
+const PORTAL_OPEN_MS = 450;
+const PORTAL_CLOSE_MS = 1350;
+
+/** where the chipped stone waits on the belt at Station 2 (left of the handle) */
+const STONE_WAIT_X = STATION_X[1] - 560;
+/** where the binding card sits at Station 3 */
+const BIND_CARD_X = STATION_X[2] - 610;
+const BIND_CARD_TOP = BELT_Y - 470;
+const STONE_FLAKES = ['#9ca3af', '#d1d5db', '#6b7280', '#e5e7eb', '#a8a29e'];
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+/**
+ * Phase 3: Lori's workshop. Each piece drops out of a portal at its station.
+ *   Station 1 — the stone drops in; tap it to chip it into shape.
+ *   Station 2 — the belt carries the stone over, the handle drops in; drag
+ *               the stone onto the glowing spot on the handle.
+ *   Station 3 — the binding drops in; rub the joint to paint it on.
+ */
 export function Assemble({ tool, onComplete }: AssembleProps) {
   const [mat1, mat2, mat3] = tool.materials;
   const [step, setStep] = useState<PhaseStep>('shape');
   const [station, setStation] = useState(0);
   const [tapCount, setTapCount] = useState(0);
   const [shaped, setShaped] = useState(false);
+  const [stoneReady, setStoneReady] = useState(false);
   const [attached, setAttached] = useState(false);
   const [bound, setBound] = useState(false);
   const [moving, setMoving] = useState(false);
   const [wobble, setWobble] = useState(0);
-  const [itemX, setItemX] = useState(STATION_X[0]);
+  const [stoneX, setStoneX] = useState(STATION_X[0]);
+  const [toolX, setToolX] = useState(STATION_X[1]);
   const [beltOffset, setBeltOffset] = useState(0);
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
-  const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
+  const [burst, setBurst] = useState<{ x: number; y: number; id: number; flakes?: boolean } | null>(null);
   const [paintPng, setPaintPng] = useState<string | null>(null);
-  const itemXRef = useRef(STATION_X[0]);
+  const [portal, setPortal] = useState<{ x: number; y: number; open: boolean }>({ x: STATION_X[0], y: PORTAL_Y[0], open: false });
+  /** which pieces have dropped out of a portal: stone, handle, binding */
+  const [arrived, setArrived] = useState([false, false, false]);
+  const toolXRef = useRef(STATION_X[1]);
+  const beltRef = useRef(0);
   const rafRef = useRef(0);
   const timers = useRef<number[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -53,6 +80,28 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   const later = useCallback((fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
   }, []);
+
+  /** Open a portal, drop piece `idx` out of it, then close it. */
+  const dropFrom = useCallback(
+    (idx: number, x: number, onSettled: () => void) => {
+      setPortal({ x, y: PORTAL_Y[idx], open: true });
+      Sound.whoosh();
+      later(() => {
+        setArrived((a) => a.map((v, i) => (i === idx ? true : v)));
+        Sound.pop();
+      }, PORTAL_OPEN_MS);
+      later(() => setPortal((p) => ({ ...p, open: false })), PORTAL_CLOSE_MS);
+      later(onSettled, PORTAL_CLOSE_MS + 100);
+    },
+    [later],
+  );
+
+  // Arriving from the forest: the stone drops out of the portal at Station 1.
+  useEffect(() => {
+    const t = window.setTimeout(() => dropFrom(0, STATION_X[0], () => setStoneReady(true)), 500);
+    return () => clearTimeout(t);
+  }, [dropFrom]);
+
   useEffect(
     () => () => {
       cancelAnimationFrame(rafRef.current);
@@ -61,38 +110,50 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
     [],
   );
 
-  const layout = useAssemblyLayout(tool, shaped, TOOL_MAX_W, TOOL_MAX_H);
-  const toolLeft = itemX - layout.w / 2;
+  /* ── Sizes & positions ── */
+  const layout = useAssemblyLayout(tool, TOOL_MAX_W, TOOL_MAX_H);
+  const toolLeft = toolX - layout.w / 2;
   const toolTop = TOOL_BOTTOM - layout.h;
   const target = { x: toolLeft + layout.attach.x, y: toolTop + layout.attach.y };
+
+  const stoneKeys = shaped ? layout.bitKeys : [mat2.rawAsset];
+  const stoneArt = useAsset(stoneKeys);
+  const stoneScale = stoneArt.asset ? STONE_WORK / Math.max(stoneArt.asset.w, stoneArt.asset.h) : 1;
+  const stoneW = stoneArt.asset ? stoneArt.asset.w * stoneScale : 180;
+  const stoneH = stoneArt.asset ? stoneArt.asset.h * stoneScale : 180;
+  const usingShapedArt = Boolean(shaped && stoneArt.asset && stoneArt.asset.key === mat2.shapedAsset);
+  const stoneClip = usingShapedArt ? 'none' : CHIP_CLIPS[Math.min(tapCount, CHIP_CLIPS.length - 1)];
+  const stoneCenter = drag ? { x: drag.x, y: drag.y } : { x: stoneX, y: TOOL_BOTTOM - stoneH / 2 };
 
   const paintColor = useSpriteColor(
     [mat3.rawAsset],
     mat3.paintColor ?? CATEGORY_COLORS[mat3.category].bg,
   );
 
-  /* Slide the belt (and the tool riding on it) to a station. */
-  const moveBelt = useCallback((targetIdx: number, onArrive: () => void) => {
-    const from = itemXRef.current;
-    const to = STATION_X[targetIdx];
-    const t0 = performance.now();
-    setMoving(true);
-    setStation(targetIdx);
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - t0) / BELT_MS);
-      const x = from + (to - from) * easeInOut(t);
-      itemXRef.current = x;
-      setItemX(x);
-      setBeltOffset(x - STATION_X[0]);
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        setMoving(false);
-        onArrive();
-      }
-    };
-    rafRef.current = requestAnimationFrame(tick);
-  }, []);
+  /* Slide the belt from one x to another, moving whatever rides on it. */
+  const runBelt = useCallback(
+    (from: number, to: number, toStation: number, onFrame: (x: number) => void, onArrive: () => void) => {
+      const t0 = performance.now();
+      const off0 = beltRef.current;
+      setMoving(true);
+      setStation(toStation);
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - t0) / BELT_MS);
+        const x = from + (to - from) * easeInOut(t);
+        onFrame(x);
+        beltRef.current = off0 + (x - from);
+        setBeltOffset(beltRef.current);
+        if (t < 1) {
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          setMoving(false);
+          onArrive();
+        }
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    },
+    [],
+  );
 
   /* Stage coords from a pointer event (the stage is scaled to fit the window). */
   const toStage = (e: React.PointerEvent) => {
@@ -101,12 +162,12 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
     return { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale };
   };
 
-  /* ── Station 1: tap the handle to shape it ── */
-  function handleShapeTap(e: React.PointerEvent) {
-    if (shaped || moving) return;
+  /* ── Station 1: tap the stone to chip it ── */
+  function chipTap(e: React.PointerEvent) {
+    if (shaped || moving || !stoneReady) return;
     Sound.chip();
     const p = toStage(e);
-    setBurst({ x: p.x, y: p.y, id: Date.now() });
+    setBurst({ x: p.x, y: p.y, id: Date.now(), flakes: true });
     setWobble((w) => (w > 0 ? -1 : 1));
     later(() => setWobble(0), 140);
     const next = tapCount + 1;
@@ -114,27 +175,31 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
     if (next >= TAPS_TO_SHAPE) {
       setShaped(true);
       Sound.snap();
-      later(() => moveBelt(1, () => setStep('attach')), 900);
+      later(
+        () =>
+          runBelt(STATION_X[0], STONE_WAIT_X, 1, setStoneX, () =>
+            dropFrom(1, STATION_X[1], () => setStep('attach')),
+          ),
+        900,
+      );
     }
   }
 
-  /* ── Station 2: drag the bit onto the handle ── */
-  const bitHome = { x: STATION_X[1] - 560, y: BELT_Y - 230 };
-  const bitDragSize = Math.max(160, Math.max(layout.bit.w, layout.bit.h) * 1.4);
-
-  function bitDown(e: React.PointerEvent) {
+  /* ── Station 2: drag the stone onto the handle ── */
+  function stoneDown(e: React.PointerEvent) {
+    if (step === 'shape') return chipTap(e);
     if (step !== 'attach' || attached || drag) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = toStage(e);
     setDrag({ id: e.pointerId, x: p.x, y: p.y });
     Sound.pop();
   }
-  function bitMove(e: React.PointerEvent) {
+  function stoneMove(e: React.PointerEvent) {
     if (!drag || drag.id !== e.pointerId) return;
     const p = toStage(e);
     setDrag({ id: e.pointerId, x: p.x, y: p.y });
   }
-  function bitUp(e: React.PointerEvent) {
+  function stoneUp(e: React.PointerEvent) {
     if (!drag || drag.id !== e.pointerId) return;
     const dist = Math.hypot(drag.x - target.x, drag.y - target.y);
     setDrag(null);
@@ -142,7 +207,20 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
       Sound.snap();
       setAttached(true);
       setBurst({ x: target.x, y: target.y, id: Date.now() });
-      later(() => moveBelt(2, () => setStep('bind')), 1000);
+      later(
+        () =>
+          runBelt(
+            STATION_X[1],
+            STATION_X[2],
+            2,
+            (x) => {
+              toolXRef.current = x;
+              setToolX(x);
+            },
+            () => dropFrom(2, BIND_CARD_X, () => setStep('bind')),
+          ),
+        1000,
+      );
     }
   }
 
@@ -159,7 +237,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
       setPaintPng(png);
       setBound(true);
       Sound.sparkle();
-      setBurst({ x: itemXRef.current, y: TOOL_BOTTOM - 200, id: Date.now() });
+      setBurst({ x: toolXRef.current, y: TOOL_BOTTOM - 200, id: Date.now() });
       later(() => {
         Sound.fanfare();
         onComplete(png);
@@ -169,18 +247,21 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   );
 
   /* ── Lori ── */
-  const loriMessage =
-    step === 'shape'
-      ? shaped
-        ? 'Great shaping! Off to the next station!'
-        : `Tap the ${mat1.variantLabel} ${TAPS_TO_SHAPE} times to shape it!`
-      : step === 'attach'
-        ? attached
-          ? 'Perfect fit! Off to the binding station!'
-          : `Drag the ${mat2.variantLabel} onto the glowing spot!`
-        : bound
-          ? 'Beautiful! Your tool is complete!'
-          : `Rub your finger around the circle to wrap the ${mat3.variantLabel}!`;
+  const loriMessage = !stoneReady
+    ? `Welcome to my workshop! Here comes your ${mat2.variantLabel}!`
+    : !shaped
+      ? `Tap the ${mat2.variantLabel} ${TAPS_TO_SHAPE} times to chip it into shape!`
+      : step === 'shape'
+        ? station === 1 && !moving
+          ? `Here comes your ${mat1.variantLabel}!`
+          : 'Nice chipping! Off to the next station!'
+        : step === 'attach' && !attached
+          ? `Drag your ${mat2.variantLabel} onto the glowing spot on the handle!`
+          : step !== 'bind'
+            ? 'Perfect fit! Off to the binding station!'
+            : bound
+              ? 'Beautiful! Your tool is complete!'
+              : `Rub your finger around the circle to wrap the ${mat3.variantLabel}!`;
 
   const strip = useAsset(['conveyor_strip']);
   const stripShift = ((beltOffset % STAGE_WIDTH) + STAGE_WIDTH) % STAGE_WIDTH;
@@ -242,103 +323,116 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
         </div>
       ))}
 
-      {/* The tool riding the belt */}
+      {/* The handle (and, once attached, the stone + binding) */}
       <div
         className="absolute"
-        style={{
-          left: toolLeft,
-          top: toolTop,
-          zIndex: 10,
-          transform: `rotate(${wobble * 3}deg)`,
-          transition: 'transform 0.12s ease-out',
-          opacity: layout.ready ? 1 : 0,
-        }}
+        style={{ left: toolLeft, top: toolTop, zIndex: 10, opacity: layout.ready && arrived[1] ? 1 : 0 }}
       >
-        <Assembly
-          layout={layout}
-          showBit={attached}
-          overlay={
-            step === 'bind' || bound ? (
-              paintPng && bound ? (
-                <img src={paintPng} alt="" className="w-full h-full" draggable={false} />
-              ) : (
-                <PaintLayer
-                  width={overlayW}
-                  height={overlayH}
-                  color={paintColor}
-                  target={paintTarget}
-                  enabled={step === 'bind' && !bound && !moving}
-                  onDone={handlePaintDone}
-                />
-              )
-            ) : undefined
-          }
-        />
+        <div
+          className={arrived[1] ? 'anim-portal-drop' : ''}
+          style={{ ['--drop' as string]: `${Math.max(120, toolTop + layout.h / 2 - PORTAL_Y[1])}px` }}
+        >
+          <Assembly
+            layout={layout}
+            showBit={attached}
+            overlay={
+              step === 'bind' || bound ? (
+                paintPng && bound ? (
+                  <img src={paintPng} alt="" className="w-full h-full" draggable={false} />
+                ) : (
+                  <PaintLayer
+                    width={overlayW}
+                    height={overlayH}
+                    color={paintColor}
+                    target={paintTarget}
+                    enabled={step === 'bind' && !bound && !moving}
+                    onDone={handlePaintDone}
+                  />
+                )
+              ) : undefined
+            }
+          />
+        </div>
       </div>
 
-      {/* Station 1: the whole tool is the tap target */}
-      {step === 'shape' && !shaped && (
-        <>
-          <button
-            onPointerDown={handleShapeTap}
-            aria-label="Tap to shape"
-            className="absolute rounded-3xl"
-            style={{ left: toolLeft - 60, top: toolTop - 60, width: layout.w + 120, height: layout.h + 120, zIndex: 20 }}
-          />
-          <div
-            className="absolute anim-bounce-soft rounded-full bg-amber-500 border-4 border-amber-200 px-8 py-2 shadow-2xl pointer-events-none"
-            style={{ left: STATION_X[0] + layout.w / 2 + 10, top: toolTop - 40, zIndex: 21 }}
-          >
-            <span className="text-5xl font-extrabold text-white drop-shadow">TAP! </span>
-            <span className="text-3xl font-bold text-amber-100">
-              {tapCount}/{TAPS_TO_SHAPE}
-            </span>
-          </div>
-        </>
+      {/* Glowing spot on the handle where the stone goes */}
+      {step === 'attach' && !attached && (
+        <div
+          className="absolute rounded-full border-4 border-dashed border-cyan-300 anim-pulse-glow pointer-events-none"
+          style={{ left: target.x - 70, top: target.y - 70, width: 140, height: 140, zIndex: 12 }}
+        />
       )}
 
-      {/* Station 2: glowing drop spot + the draggable bit */}
-      {step === 'attach' && !attached && (
-        <>
+      {/* The stone: chipped at Station 1, rides the belt, then dragged onto the handle */}
+      {arrived[0] && !attached && (
+        <div
+          onPointerDown={stoneDown}
+          onPointerMove={stoneMove}
+          onPointerUp={stoneUp}
+          onPointerCancel={stoneUp}
+          aria-label={step === 'shape' ? 'Tap to chip' : 'Drag the stone'}
+          className={`absolute touch-none flex items-center justify-center ${
+            step === 'attach' && !drag ? 'cursor-grab' : ''
+          }`}
+          style={{
+            // generous touch area around the stone
+            left: stoneCenter.x - stoneW / 2 - 70,
+            top: stoneCenter.y - stoneH / 2 - 70,
+            width: stoneW + 140,
+            height: stoneH + 140,
+            zIndex: drag ? 32 : 20,
+            transition: drag || moving ? 'none' : 'left 0.3s ease, top 0.3s ease',
+          }}
+        >
           <div
-            className="absolute rounded-full border-4 border-dashed border-cyan-300 anim-pulse-glow pointer-events-none"
-            style={{ left: target.x - 70, top: target.y - 70, width: 140, height: 140, zIndex: 12 }}
-          />
-          <div
-            className="absolute rounded-full bg-slate-900/40 border-4 border-white/20 pointer-events-none"
-            style={{ left: bitHome.x - 130, top: bitHome.y - 40, width: 260, height: 80, zIndex: 11 }}
-          />
-          <div
-            onPointerDown={bitDown}
-            onPointerMove={bitMove}
-            onPointerUp={bitUp}
-            onPointerCancel={bitUp}
-            className={`absolute touch-none flex items-center justify-center ${drag ? '' : 'anim-float-bob cursor-grab'}`}
-            style={{
-              left: (drag ? drag.x : bitHome.x) - bitDragSize / 2,
-              top: (drag ? drag.y : bitHome.y - 30) - bitDragSize / 2,
-              width: bitDragSize,
-              height: bitDragSize,
-              zIndex: 30,
-              transition: drag ? 'none' : 'left 0.3s ease, top 0.3s ease',
-            }}
+            className="anim-portal-drop"
+            style={{ ['--drop' as string]: `${TOOL_BOTTOM - stoneH / 2 - PORTAL_Y[0]}px` }}
           >
-            <AssetImage
-              assetKey={layout.bitKeys[0]}
-              fallbackKey={layout.bitKeys.slice(1)}
-              category={mat2.category}
-              className="max-w-full max-h-full object-contain drop-shadow-2xl pointer-events-none"
-              style={{ width: '100%', height: '100%' }}
-            />
+            <div
+              className={step === 'attach' && !drag ? 'anim-item-glow' : ''}
+              style={{
+                width: stoneW,
+                height: stoneH,
+                transform: `rotate(${wobble * 6}deg) scale(${drag ? 1.1 : 1})`,
+                transition: 'transform 0.12s ease-out',
+              }}
+            >
+              <AssetImage
+                assetKey={stoneKeys[0]}
+                fallbackKey={stoneKeys.slice(1)}
+                category={mat2.category}
+                className="w-full h-full drop-shadow-2xl pointer-events-none"
+                style={{ clipPath: stoneClip, transition: 'clip-path 0.15s ease-out' }}
+              />
+            </div>
           </div>
-        </>
+        </div>
+      )}
+
+      {/* TAP badge at Station 1 */}
+      {step === 'shape' && stoneReady && !shaped && (
+        <div
+          className="absolute anim-bounce-soft rounded-full bg-amber-500 border-4 border-amber-200 px-8 py-2 shadow-2xl pointer-events-none"
+          style={{ left: STATION_X[0] + stoneW / 2 + 40, top: TOOL_BOTTOM - stoneH - 70, zIndex: 21 }}
+        >
+          <span className="text-5xl font-extrabold text-white drop-shadow">TAP! </span>
+          <span className="text-3xl font-bold text-amber-100">
+            {tapCount}/{TAPS_TO_SHAPE}
+          </span>
+        </div>
       )}
 
       {/* Station 3: the chosen binding shown as the paint source */}
-      {(step === 'bind' || (station === 2 && moving)) && !bound && (
+      {arrived[2] && !bound && (
         <div
-          className="absolute flex flex-col items-center anim-fade-in pointer-events-none"
-          style={{ left: STATION_X[2] - 760, top: BELT_Y - 470, width: 300, zIndex: 11 }}
+          className="absolute flex flex-col items-center anim-portal-drop pointer-events-none"
+          style={{
+            left: BIND_CARD_X - 150,
+            top: BIND_CARD_TOP,
+            width: 300,
+            zIndex: 11,
+            ['--drop' as string]: `${BIND_CARD_TOP + 160 - PORTAL_Y[2]}px`,
+          }}
         >
           <div className="rounded-3xl bg-slate-900/70 border-4 border-white/20 p-4 flex flex-col items-center">
             <div style={{ width: 220, height: 260 }} className="flex items-center justify-center">
@@ -357,7 +451,17 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
         </div>
       )}
 
-      {burst && <Sparkles key={burst.id} x={burst.x} y={burst.y} count={bound ? 28 : 10} />}
+      <Portal x={portal.x} y={portal.y} open={portal.open} />
+
+      {burst && (
+        <Sparkles
+          key={burst.id}
+          x={burst.x}
+          y={burst.y}
+          count={bound ? 28 : burst.flakes ? 12 : 10}
+          colors={burst.flakes ? STONE_FLAKES : undefined}
+        />
+      )}
 
       <Lori
         pose={bound ? 'celebrate' : 'talk'}

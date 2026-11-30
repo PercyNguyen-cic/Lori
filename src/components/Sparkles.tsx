@@ -4,6 +4,8 @@ interface SparklesProps {
   x: number;
   y: number;
   count?: number;
+  /** override the colours, e.g. grey flakes for chipping stone */
+  colors?: string[];
 }
 
 interface Spark {
@@ -17,7 +19,7 @@ interface Spark {
 const COLORS = ['#fde047', '#fb923c', '#f472b6', '#67e8f9', '#a5f3fc'];
 
 /** A localized sparkle burst at stage coordinates. */
-export default function Sparkles({ x, y, count = 14 }: SparklesProps) {
+export default function Sparkles({ x, y, count = 14, colors = COLORS }: SparklesProps) {
   const sparks = useMemo<Spark[]>(
     () =>
       Array.from({ length: count }, () => {
@@ -28,10 +30,10 @@ export default function Sparkles({ x, y, count = 14 }: SparklesProps) {
           dy: Math.sin(angle) * dist,
           delay: Math.random() * 0.15,
           size: 20 + Math.random() * 30,
-          color: COLORS[Math.floor(Math.random() * COLORS.length)],
+          color: colors[Math.floor(Math.random() * colors.length)],
         };
       }),
-    [count],
+    [count, colors],
   );
 
   return (

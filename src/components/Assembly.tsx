@@ -3,6 +3,19 @@ import AssetImage from './AssetImage';
 import { useAsset, type LoadedAsset } from '@/game/assets';
 import type { ResolvedTool } from '@/game/types';
 
+/**
+ * Corners knocked off the stone with each tap at Station 1. Used until a
+ * `_shaped` stone image exists; after that the shaped art is shown instead.
+ */
+export const CHIP_CLIPS = [
+  'none',
+  'polygon(20% 0, 100% 0, 100% 100%, 0 100%, 0 24%)',
+  'polygon(20% 0, 100% 0, 100% 76%, 78% 100%, 0 100%, 0 24%)',
+  'polygon(20% 0, 82% 0, 100% 22%, 100% 76%, 78% 100%, 0 100%, 0 24%)',
+  'polygon(20% 0, 82% 0, 100% 22%, 100% 76%, 78% 100%, 18% 100%, 0 80%, 0 24%)',
+];
+export const CHIPPED = CHIP_CLIPS[CHIP_CLIPS.length - 1];
+
 /** Default attach point when a handle doesn't define one. */
 const DEFAULT_ATTACH = { x: 0.85, y: 0.2 };
 /** Box used for the handle while it has no art yet. */
@@ -19,6 +32,8 @@ export interface AssemblyLayout {
   attach: { x: number; y: number };
   handleKeys: string[];
   bitKeys: string[];
+  /** clip applied to the stone when only its raw art exists */
+  bitClip?: string;
 }
 
 /**
@@ -26,20 +41,17 @@ export interface AssemblyLayout {
  * handle. Both pieces use the same scale, so the size difference you painted
  * between the handle and the bit is kept.
  */
-export function useAssemblyLayout(
-  tool: ResolvedTool,
-  shaped: boolean,
-  maxW: number,
-  maxH: number,
-): AssemblyLayout {
+export function useAssemblyLayout(tool: ResolvedTool, maxW: number, maxH: number): AssemblyLayout {
   const [m1, m2] = tool.materials;
-  const handleKeys = shaped && m1.shapedAsset ? [m1.shapedAsset, m1.rawAsset] : [m1.rawAsset];
+  const handleKeys = [m1.rawAsset];
   const bitKeys = m2.shapedAsset ? [m2.shapedAsset, m2.rawAsset] : [m2.rawAsset];
   const handle = useAsset(handleKeys);
   const bitAsset = useAsset(bitKeys);
   const attach = m1.attach ?? DEFAULT_ATTACH;
 
-  return layoutFor(handle.asset, bitAsset.asset, attach, maxW, maxH, handle.ready && bitAsset.ready, handleKeys, bitKeys);
+  const layout = layoutFor(handle.asset, bitAsset.asset, attach, maxW, maxH, handle.ready && bitAsset.ready, handleKeys, bitKeys);
+  if (bitAsset.asset && m2.shapedAsset && bitAsset.asset.key !== m2.shapedAsset) layout.bitClip = CHIPPED;
+  return layout;
 }
 
 function layoutFor(
@@ -103,7 +115,7 @@ export default function Assembly({ layout, showBit, overlay, className = '', sty
           assetKey={layout.bitKeys[0]}
           fallbackKey={layout.bitKeys.slice(1)}
           className="absolute anim-snap-in"
-          style={{ left: bit.x, top: bit.y, width: bit.w, height: bit.h }}
+          style={{ left: bit.x, top: bit.y, width: bit.w, height: bit.h, clipPath: layout.bitClip }}
           showLabel={false}
         />
       )}
