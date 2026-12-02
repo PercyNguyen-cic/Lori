@@ -327,3 +327,29 @@ body,
   48% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(72,183,158,0)); }
 }
 .anim-ad-pulse { animation: ad-pulse 1.5s ease-in-out infinite; transform-origin: center; }
+
+/* ── Smooth floating ──
+   Three nested wrappers each sway back and forth with ease-in-out on
+   their own timing. Because every movement eases in and out (no corners)
+   and the timings don't line up, the motion is smooth and organic.
+   Set per element:  --fx (sideways px)   --fx-t (seconds)
+                     --fy-lo / --fy-hi (up/down range px)   --fy-t
+                     --fr (tilt deg)   --fr-t                         */
+@keyframes float-x {
+  from { transform: translateX(calc(var(--fx, 0px) * -1)); }
+  to { transform: translateX(var(--fx, 0px)); }
+}
+@keyframes float-y {
+  from { transform: translateY(var(--fy-lo, 0px)); }
+  to { transform: translateY(var(--fy-hi, 0px)); }
+}
+@keyframes float-r {
+  from { transform: rotate(calc(var(--fr, 0deg) * -1)); }
+  to { transform: rotate(var(--fr, 0deg)); }
+}
+.float-x { animation: float-x var(--fx-t, 6s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.float-y { animation: float-y var(--fy-t, 4s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.float-r { animation: float-r var(--fr-t, 7s) cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+.anim-ring-spin { animation: ring-spin 30s linear infinite; }

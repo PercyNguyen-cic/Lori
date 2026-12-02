@@ -156,7 +156,9 @@ export const TOOLS: ToolSpec[] = [
             forageX: 764,
             forageY: 595,
             forageBox: { x: 583, y: 512, w: 363, h: 167 },
-            attach: { x: 0.9, y: 0.22 },
+            // on the conveyor it stands upright (turned 90° left) to match the stage 2 art
+            workshopAsset: 'adze_handle_antler_upright',
+            attach: { x: 0.28, y: 0.09 },
           },
         ],
         forageX: 1160,
@@ -371,9 +373,19 @@ export const HISTORY_PHOTOS: Record<string, { asset: string; caption: string }[]
     { asset: 'arrow_history_3', caption: '' },
   ],
   adze: [
-    { asset: 'adze_history_1', caption: '' },
-    { asset: 'adze_history_2', caption: '' },
-    { asset: 'adze_history_3', caption: '' },
+    {
+      asset: 'adze_history_1',
+      caption:
+        'Tlingit carvers making totem poles with adzes, Sitka, Alaska, c. 1920. Photo: E. W. Merrill, Anchorage Museum, via Central Council of the Tlingit & Haida Indian Tribes of Alaska.',
+    },
+    {
+      asset: 'adze_history_2',
+      caption: 'An adze with its stone blade lashed to a wooden handle. Canadian Museum of History, IV-D-2787.',
+    },
+    {
+      asset: 'adze_history_3',
+      caption: 'A stone adze in a wooden handle, Northwest Coast. Fig. 232, W. K. Moorehead, The Stone Age in North America (1910).',
+    },
   ],
   spear: [
     { asset: 'spear_history_1', caption: '' },

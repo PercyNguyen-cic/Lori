@@ -77,9 +77,9 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 |  | `public/assets/history/arrow_history_1.jpg` | Arrow in use — historical photo 1 |
 |  | `public/assets/history/arrow_history_2.jpg` | Arrow in use — historical photo 2 |
 |  | `public/assets/history/arrow_history_3.jpg` | Arrow in use — historical photo 3 |
-|  | `public/assets/history/adze_history_1.jpg` | Adze in use — historical photo 1 |
-|  | `public/assets/history/adze_history_2.jpg` | Adze in use — historical photo 2 |
-|  | `public/assets/history/adze_history_3.jpg` | Adze in use — historical photo 3 |
+| ✅ | `public/assets/history/adze_history_1.jpg` | Adze in use — historical photo 1 |
+| ✅ | `public/assets/history/adze_history_2.jpg` | Adze in use — historical photo 2 |
+| ✅ | `public/assets/history/adze_history_3.jpg` | Adze in use — historical photo 3 |
 |  | `public/assets/history/spear_history_1.jpg` | Fishing spear in use — historical photo 1 |
 |  | `public/assets/history/spear_history_2.jpg` | Fishing spear in use — historical photo 2 |
 |  | `public/assets/history/spear_history_3.jpg` | Fishing spear in use — historical photo 3 |
@@ -112,6 +112,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 | ✅ | `public/assets/tools/adze_card.png` | Adze card (silhouette on the tool select screen) |
 | ✅ | `public/assets/tools/adze_handle_maple_raw.png` | Raw maple handle |
 | ✅ | `public/assets/tools/adze_handle_antler_raw.png` | Raw elk antler handle |
+| ✅ | `public/assets/tools/adze_handle_antler_upright.png` | Elk antler handle, standing upright (conveyor) |
 | ✅ | `public/assets/tools/adze_stone_basalt_raw.png` | Raw basalt chunk |
 | ✅ | `public/assets/tools/adze_stone_basalt_chip1.png` | Basalt bit — chip stage 1 |
 | ✅ | `public/assets/tools/adze_stone_basalt_chip2.png` | Basalt bit — chip stage 2 |

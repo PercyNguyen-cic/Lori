@@ -18,6 +18,8 @@ export interface MaterialVariant {
    * centred on forageX/forageY.
    */
   forageBox?: { x: number; y: number; w: number; h: number };
+  /** Handles only: picture used on the conveyor if different from rawAsset (e.g. stood upright). */
+  workshopAsset?: string;
   /**
    * Handles only: where the head/bit attaches, as a fraction of the handle
    * sprite (0,0 = top-left, 1,1 = bottom-right).
@@ -77,6 +79,7 @@ export interface ResolvedMaterial {
   forageY: number;
   station: 1 | 2 | 3;
   attach?: { x: number; y: number };
+  workshopAsset?: string;
   paintColor?: string;
   loriSays?: string;
   chipStages?: string[];

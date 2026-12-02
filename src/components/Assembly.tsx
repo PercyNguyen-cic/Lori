@@ -56,7 +56,7 @@ export function useAssemblyLayout(
   const [m1, m2] = tool.materials;
   const stage2 = STAGE2_ART[`${m1.rawAsset}+${m2.rawAsset}`];
   const comp = useAsset([combined && stage2 ? stage2.asset : null]);
-  const handleKeys = [m1.rawAsset];
+  const handleKeys = m1.workshopAsset ? [m1.workshopAsset, m1.rawAsset] : [m1.rawAsset];
   const bitKeys = m2.shapedAsset ? [m2.shapedAsset, m2.rawAsset] : [m2.rawAsset];
   const handle = useAsset(handleKeys);
   const bitAsset = useAsset(bitKeys);

@@ -253,8 +253,23 @@ function startSynth() {
   }, 100);
 }
 
+/**
+ * Browsers only allow sound after the first tap or key press unless the
+ * kiosk's browser is set to allow autoplay. Until then, wait for that first
+ * touch and start right away.
+ */
+function onFirstGesture(fn: () => void) {
+  const go = () => {
+    window.removeEventListener('pointerdown', go, true);
+    window.removeEventListener('keydown', go, true);
+    fn();
+  };
+  window.addEventListener('pointerdown', go, true);
+  window.addEventListener('keydown', go, true);
+}
+
 export const Music = {
-  /** Call from a tap (browsers only allow audio after the first touch). */
+  /** Start the music as soon as possible (called when the site opens). */
   start() {
     if (musicMode !== 'off' || musicEl) return;
     const el = new Audio(MUSIC_FILE);
@@ -262,23 +277,41 @@ export const Music = {
     el.loop = true;
     el.volume = musicMuted ? 0 : MUSIC_VOLUME;
     let settled = false;
-    const fallback = () => {
+    const useSynth = () => {
       if (settled) return;
       settled = true;
       el.pause();
       musicEl = null;
       startSynth();
+      // a suspended audio context (no tap yet) resumes on the first touch
+      if (getCtx().state !== 'running') onFirstGesture(() => void getCtx().resume());
     };
-    el.addEventListener('error', fallback, { once: true });
+    el.addEventListener('error', useSynth, { once: true });
     el.play()
       .then(() => {
         if (settled) return;
         settled = true;
         musicMode = 'file';
       })
-      .catch(fallback);
+      .catch((err: DOMException) => {
+        if (err?.name === 'NotAllowedError') {
+          // the file is fine, the browser just wants a tap first
+          onFirstGesture(() => {
+            if (settled) return;
+            el.play()
+              .then(() => {
+                settled = true;
+                musicMode = 'file';
+              })
+              .catch(useSynth);
+          });
+        } else {
+          useSynth();
+        }
+      });
     window.setTimeout(() => {
-      if (!settled) fallback();
+      // no answer at all (e.g. the file doesn't exist and the server returned a page)
+      if (!settled && el.readyState === 0) useSynth();
     }, 2500);
   },
 

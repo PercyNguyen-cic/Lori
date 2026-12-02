@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AssetImage from './AssetImage';
+import Float from './Float';
 import { Sound } from '@/game/sound';
 
 interface LoriProps {
@@ -20,10 +21,16 @@ interface LoriProps {
   chimeOnChange?: boolean;
   /** use the bigger flying animation */
   bigFly?: boolean;
+  /** called once the last page of the message is showing */
+  onLastPage?: () => void;
+  /** bump this number to turn to the next page (e.g. when the screen is tapped) */
+  nextSignal?: number;
 }
 
 /** How long Lori takes to fly between spots (ms). */
-export const LORI_FLIGHT_MS = 1300;
+export const LORI_FLIGHT_MS = 1700;
+/** gentle ease in and out, no sudden starts or stops */
+const FLIGHT_EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
 /** Longest page before it's split in two (characters). */
 const PAGE_CHARS = 80;
 
@@ -84,6 +91,8 @@ export default function Lori({
   bubble = 'above',
   chimeOnChange = true,
   bigFly = false,
+  onLastPage,
+  nextSignal = 0,
 }: LoriProps) {
   const sig = Array.isArray(message) ? message.join('\u0000') : (message ?? '');
   const pages = useMemo(
@@ -108,6 +117,25 @@ export default function Lori({
 
   // Several pages: tap the bubble to go to the next one.
   const hasMore = page < pages.length - 1;
+
+  // tell the screen when the last page is up
+  const lastPageRef = useRef(onLastPage);
+  lastPageRef.current = onLastPage;
+  useEffect(() => {
+    if (pages.length && page === pages.length - 1) lastPageRef.current?.();
+  }, [page, pages]);
+
+  // the screen asked for the next page
+  const firstSignal = useRef(nextSignal);
+  useEffect(() => {
+    if (nextSignal === firstSignal.current) return;
+    firstSignal.current = nextSignal;
+    if (page >= pages.length - 1) return;
+    Sound.pop();
+    setPage(page + 1);
+    setBounceId((b) => b + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextSignal]);
   function nextPage(e: React.PointerEvent) {
     if (!hasMore) return; // last page: let the tap reach the screen underneath
     e.stopPropagation();
@@ -121,9 +149,9 @@ export default function Lori({
     const dx = x - prevX.current;
     prevX.current = x;
     if (Math.abs(dx) < 40) return;
-    setLean(dx > 0 ? 10 : -10);
+    setLean(dx > 0 ? 8 : -8);
     if (Math.abs(dx) > 600) Sound.whoosh();
-    const t = setTimeout(() => setLean(0), LORI_FLIGHT_MS * 0.8);
+    const t = setTimeout(() => setLean(0), LORI_FLIGHT_MS * 0.6);
     return () => clearTimeout(t);
   }, [x]);
 
@@ -136,7 +164,6 @@ export default function Lori({
           ? 'lori_celebrate'
           : 'lori_talk';
 
-  const flyAnim = pose === 'drop' ? 'anim-drop-in' : bigFly ? 'anim-lori-fly-big' : 'anim-lori-fly';
   const compact = size < 400;
   const text = pages[Math.min(page, pages.length - 1)];
   const flex = bubble === 'above' ? 'flex-col items-start' : 'flex-row items-center';
@@ -146,9 +173,11 @@ export default function Lori({
     <div
       className={`absolute z-40 flex ${flex} pointer-events-none select-none`}
       style={{
-        left: x,
-        top: y,
-        transition: `left ${LORI_FLIGHT_MS}ms cubic-bezier(0.45, 0, 0.25, 1), top ${LORI_FLIGHT_MS}ms cubic-bezier(0.45, 0, 0.25, 1)`,
+        left: 0,
+        top: 0,
+        transform: `translate(${x}px, ${y}px)`,
+        transition: `transform ${LORI_FLIGHT_MS}ms ${FLIGHT_EASE}`,
+        willChange: 'transform',
       }}
     >
       {text && (
@@ -215,19 +244,28 @@ export default function Lori({
           width: size,
           height: size,
           transform: `rotate(${lean}deg)`,
-          transition: 'transform 0.4s ease',
+          transition: `transform ${LORI_FLIGHT_MS * 0.45}ms ${FLIGHT_EASE}`,
           order: bubble === 'right' ? -1 : undefined,
         }}
       >
         <div key={sig} className="anim-lori-hop w-full h-full">
-          <div className={`${flyAnim} w-full h-full`}>
-            <AssetImage
-              assetKey={assetKey}
-              fallbackKey="lori_talk"
-              className="w-full h-full object-contain"
-              showLabel={false}
-            />
-          </div>
+          {pose === 'drop' ? (
+            <div className="anim-drop-in w-full h-full">
+              <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
+            </div>
+          ) : (
+            <Float
+              className="w-full h-full"
+              x={bigFly ? 26 : 12}
+              y={bigFly ? [-26, 22] : [-14, 12]}
+              rot={bigFly ? 3 : 2}
+              xSecs={bigFly ? 4.6 : 3.9}
+              ySecs={bigFly ? 3.1 : 2.6}
+              rotSecs={bigFly ? 5.3 : 4.4}
+            >
+              <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
+            </Float>
+          )}
         </div>
       </div>
     </div>

@@ -158,6 +158,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
 
 /** A polaroid-style frame for a historical photo (left screen). */
 function HistoryPhoto({ assetKey, caption, index }: { assetKey: string; caption: string; index: number }) {
+  const photo = useAsset([assetKey]);
   const W = 560;
   const left = 30 + index * (W + 50);
   const tilt = [-3, 2, -1.5][index % 3];
@@ -173,15 +174,18 @@ function HistoryPhoto({ assetKey, caption, index }: { assetKey: string; caption:
         zIndex: 10,
       }}
     >
-      <div style={{ width: W, height: 420 }} className="overflow-hidden bg-stone-300">
-        <AssetImage
-          assetKey={assetKey}
-          category="stone"
-          className="w-full h-full object-cover"
-          style={{ filter: 'sepia(0.15)' }}
-        />
+      <div style={{ width: W, height: 420 }} className="relative overflow-hidden bg-stone-700">
+        {photo.asset ? (
+          <>
+            {/* the same photo, blurred, fills the frame so the whole photo can show uncropped */}
+            <img src={photo.asset.path} alt="" className="absolute inset-0 w-full h-full object-cover scale-110" style={{ filter: 'blur(18px) brightness(0.7)' }} draggable={false} />
+            <img src={photo.asset.path} alt={caption} className="absolute inset-0 w-full h-full object-contain" draggable={false} />
+          </>
+        ) : (
+          <AssetImage assetKey={assetKey} category="stone" className="w-full h-full" />
+        )}
       </div>
-      <p className={`mt-3 text-2xl leading-snug text-center ${caption ? 'text-stone-700' : 'text-stone-400 italic'}`} style={{ minHeight: 64 }}>
+      <p className={`mt-3 text-xl leading-snug text-center ${caption ? 'text-stone-700' : 'text-stone-400 italic'}`} style={{ minHeight: 64 }}>
         {caption || 'Caption + photo credit — add in HISTORY_PHOTOS (toolData.ts)'}
       </p>
     </div>

@@ -1,6 +1,37 @@
 import AssetImage from '@/components/AssetImage';
 import { Sound } from '@/game/sound';
-import { MENU_LAYERS, MENU_LORI, MENU_QUOTE, MENU_PLAY } from '@/game/menuLayout';
+import Float from '@/components/Float';
+import { MENU_LAYERS, MENU_LORI, MENU_QUOTE, MENU_PLAY, type MenuLayer } from '@/game/menuLayout';
+import { STAGE_WIDTH, STAGE_HEIGHT } from '@/game/toolData';
+
+/** clocks first, waves on top of them */
+const DRAW_ORDER = [
+  ...MENU_LAYERS.filter((l) => !l.key.includes('wave')),
+  ...MENU_LAYERS.filter((l) => l.key.includes('wave')),
+];
+
+/**
+ * How a layer may move. Pieces touching a screen edge only move up and down
+ * (never sideways or tilting, which would pull them off the edge), and never
+ * away from a top/bottom edge they touch, so no gap ever shows.
+ */
+function motion(l: MenuLayer) {
+  const { dx, dy, rot, secs, delay } = l.drift;
+  const left = l.x <= 2;
+  const right = l.x + l.w >= STAGE_WIDTH - 2;
+  const top = l.y <= 2;
+  const bottom = l.y + l.h >= STAGE_HEIGHT - 2;
+  const pinned = left || right || top || bottom;
+  return {
+    x: pinned ? 0 : dx,
+    rot: pinned ? 0 : rot,
+    y: (top ? [-dy, 0] : bottom ? [0, dy] : [-dy, dy]) as [number, number],
+    xSecs: secs * 0.55,
+    ySecs: secs * 0.38,
+    rotSecs: secs * 0.68,
+    offset: -delay / secs,
+  };
+}
 
 interface LoadingScreenProps {
   onStart: () => void;
@@ -25,37 +56,32 @@ export function LoadingScreen({ onStart }: LoadingScreenProps) {
     <div className="absolute inset-0 anim-fade-in overflow-hidden" onClick={handleStart}>
       <AssetImage assetKey="menu_background" className="absolute inset-0 w-full h-full object-cover" showLabel={false} />
 
-      {MENU_LAYERS.map((l) => (
-        <div
+      {DRAW_ORDER.map((l) => (
+        <Float
           key={l.key}
-          className="absolute anim-menu-drift pointer-events-none"
-          style={
-            {
-              left: l.x,
-              top: l.y,
-              width: l.w,
-              height: l.h,
-              '--dx': `${l.drift.dx}px`,
-              '--dy': `${l.drift.dy}px`,
-              '--rot': `${l.drift.rot}deg`,
-              animationDuration: `${l.drift.secs}s`,
-              animationDelay: `${l.drift.delay}s`,
-            } as React.CSSProperties
-          }
+          className="absolute pointer-events-none"
+          style={{ left: l.x, top: l.y, width: l.w, height: l.h }}
+          {...motion(l)}
         >
           <AssetImage assetKey={l.key} className="w-full h-full" showLabel={false} />
-        </div>
+        </Float>
       ))}
 
       {/* Lori, drifting around */}
-      <div
-        className="absolute anim-menu-lori pointer-events-none"
+      <Float
+        className="absolute pointer-events-none"
         style={{ left: MENU_LORI.x, top: MENU_LORI.y, width: MENU_LORI.w, height: MENU_LORI.h }}
+        x={46}
+        y={[-34, 30]}
+        rot={3}
+        xSecs={5.3}
+        ySecs={3.7}
+        rotSecs={6.4}
       >
         <div className="w-full h-full anim-menu-breathe">
           <AssetImage assetKey="menu_lori" className="w-full h-full" showLabel={false} />
         </div>
-      </div>
+      </Float>
 
       {/* Quote: floats, with a metal shine passing over the letters */}
       <div

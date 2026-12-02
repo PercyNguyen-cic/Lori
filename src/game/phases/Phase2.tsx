@@ -376,7 +376,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
             left: spot.x + 30,
             top: 450,
             zIndex: 41,
-            transition: 'left 1.3s cubic-bezier(0.45, 0, 0.25, 1)',
+            transition: 'left 1.7s cubic-bezier(0.37, 0, 0.63, 1)',
           }}
         >
           <button
@@ -493,6 +493,7 @@ function resolveTool(tool: ToolSpec, picks: Record<string, MaterialVariant>): Re
       forageY: v.forageY ?? mat.forageY,
       station: mat.station,
       attach: v.attach,
+      workshopAsset: v.workshopAsset,
       paintColor: v.paintColor,
       loriSays: v.loriSays,
       chipStages: v.chipStages,

@@ -23,6 +23,8 @@ export default function App() {
   useEffect(() => {
     const minWait = new Promise((r) => setTimeout(r, BOOT_MIN_MS));
     Promise.all([preloadAllAssets(), minWait]).then(() => setPhase('loading'));
+    // music from the moment the site opens (see Music.start for the autoplay rule)
+    Music.start();
   }, []);
   const [selectedTool, setSelectedTool] = useState<ToolSpec | null>(null);
   const [resolvedTool, setResolvedTool] = useState<ResolvedTool | null>(null);

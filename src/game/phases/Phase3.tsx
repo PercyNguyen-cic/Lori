@@ -34,6 +34,8 @@ const SNAP_DIST = 220;
 const PAINT_RADIUS = 150;
 /** how far the binding may stray from the tool (stage px) */
 const PAINT_REACH = 34;
+/** how much of the binding area must be painted to finish (0.18 = 18%) */
+const PAINT_COVERAGE = 0.18;
 /** portal heights above each station */
 const PORTAL_Y = [300, 260, 170];
 const PORTAL_OPEN_MS = 450;
@@ -378,6 +380,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
                     target={paintTarget}
                     sprites={paintSprites}
                     reach={PAINT_REACH}
+                    threshold={PAINT_COVERAGE}
                     enabled={step === 'bind' && !bound && !moving}
                     onDone={handlePaintDone}
                   />

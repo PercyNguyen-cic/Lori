@@ -17,7 +17,7 @@ export interface MenuLayer {
   drift: { dx: number; dy: number; rot: number; secs: number; delay: number };
 }
 
-/** Drawn back to front: waves, then clocks. */
+/** All layers (the title screen draws the clocks first, then the waves on top). */
 export const MENU_LAYERS: MenuLayer[] = [
   { key: 'menu_wave_1', x: 0, y: 556, w: 1649, h: 397, drift: { dx: 45, dy: 10, rot: 0.6, secs: 13, delay: -2 } },
   { key: 'menu_wave_2', x: 2695, y: 0, w: 1251, h: 809, drift: { dx: 35, dy: 14, rot: -0.8, secs: 15, delay: -6 } },
