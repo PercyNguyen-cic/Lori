@@ -67,7 +67,6 @@ export function splitMessage(text: string, max = PAGE_CHARS): string[] {
   return pages;
 }
 
-const pageMs = (t: string) => Math.max(3200, 1300 + t.length * 60);
 
 const INK = '#3b2a1e';
 
@@ -107,15 +106,15 @@ export default function Lori({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  // Several pages: take turns, bouncing on each new page.
-  useEffect(() => {
-    if (pages.length < 2) return;
-    const t = setTimeout(() => {
-      setPage((p) => (p + 1) % pages.length);
-      setBounceId((b) => b + 1);
-    }, pageMs(pages[page] ?? ''));
-    return () => clearTimeout(t);
-  }, [page, pages]);
+  // Several pages: tap the bubble to go to the next one.
+  const hasMore = page < pages.length - 1;
+  function nextPage(e: React.PointerEvent) {
+    if (!hasMore) return; // last page: let the tap reach the screen underneath
+    e.stopPropagation();
+    Sound.pop();
+    setPage((p) => p + 1);
+    setBounceId((b) => b + 1);
+  }
 
   // Lean into the flight, then straighten up on arrival.
   useEffect(() => {
@@ -155,8 +154,9 @@ export default function Lori({
       {text && (
         <div
           key={bounceId}
+          onPointerDown={nextPage}
           className={`anim-bubble-bounce relative ${bubble === 'above' ? 'mb-6 ml-10' : bubble === 'right' ? 'ml-4' : 'mr-4'}`}
-          style={{ width, transformOrigin: bubble === 'right' ? 'left center' : bubble === 'left' ? 'right center' : 'bottom left' }}
+          style={{ width, pointerEvents: hasMore ? 'auto' : 'none', cursor: hasMore ? 'pointer' : undefined, transformOrigin: bubble === 'right' ? 'left center' : bubble === 'left' ? 'right center' : 'bottom left' }}
         >
           {/* name tag */}
           <div
@@ -181,7 +181,7 @@ export default function Lori({
               {text}
             </p>
             {pages.length > 1 && (
-              <div className="flex gap-2 justify-end mt-2">
+              <div className="flex items-center gap-2 justify-end mt-2">
                 {pages.map((_, i) => (
                   <span
                     key={i}
@@ -193,6 +193,14 @@ export default function Lori({
                     }}
                   />
                 ))}
+                {hasMore && (
+                  <span
+                    className="anim-tap-nudge ml-3 flex items-center gap-1 rounded-full px-4 py-1 text-xl font-extrabold text-white"
+                    style={{ background: '#f59e0b', border: `4px solid ${INK}` }}
+                  >
+                    Tap ▶
+                  </span>
+                )}
               </div>
             )}
           </div>

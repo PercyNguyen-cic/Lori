@@ -264,3 +264,66 @@ body,
   50% { box-shadow: 0 0 0 8px rgba(255,255,255,0.7), 0 0 70px 22px rgba(110,231,183,0.85); transform: scale(1.03); }
 }
 .anim-art-button-glow { animation: art-button-glow 1.6s ease-in-out infinite; }
+
+/* "Tap ▶" hint on Lori's speech bubble when there's more to read */
+@keyframes tap-nudge {
+  0%, 100% { transform: translateX(0) scale(1); }
+  50% { transform: translateX(6px) scale(1.08); }
+}
+.anim-tap-nudge { animation: tap-nudge 0.9s ease-in-out infinite; }
+
+/* ── Title screen ── */
+/* clocks & waves bobbing as if carried by the water */
+@keyframes menu-drift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(var(--dx), calc(var(--dy) * -1)) rotate(var(--rot)); }
+  50% { transform: translate(0, var(--dy)) rotate(0deg); }
+  75% { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -0.4)) rotate(calc(var(--rot) * -1)); }
+}
+.anim-menu-drift { animation: menu-drift 8s ease-in-out infinite; }
+
+/* Lori drifting around like a splash-art idle screen */
+@keyframes menu-lori {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(40px, -28px) rotate(2.5deg); }
+  45% { transform: translate(10px, 22px) rotate(-1.5deg); }
+  70% { transform: translate(-42px, -12px) rotate(-3deg); }
+  85% { transform: translate(-18px, 18px) rotate(1deg); }
+}
+.anim-menu-lori { animation: menu-lori 9s ease-in-out infinite; }
+@keyframes menu-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+.anim-menu-breathe { animation: menu-breathe 3.2s ease-in-out infinite; }
+
+/* quote floating */
+@keyframes menu-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.anim-menu-float { animation: menu-float 5s ease-in-out infinite; }
+
+/* metal shine sweeping across the quote every few seconds */
+@keyframes metal-shine {
+  0% { background-position: 160% 0; }
+  32% { background-position: -60% 0; }
+  100% { background-position: -60% 0; }
+}
+.anim-metal-shine {
+  background: linear-gradient(105deg, transparent 40%, rgba(200,245,232,0.6) 45%, #ffffff 50%, rgba(200,245,232,0.6) 55%, transparent 60%);
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: metal-shine 4.5s ease-in-out infinite;
+  animation-delay: 1.2s;
+}
+
+/* play button pulsing big/small like an ad button */
+@keyframes ad-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(72,183,158,0)); }
+  12% { transform: scale(1.14); filter: drop-shadow(0 0 28px rgba(72,183,158,0.9)); }
+  24% { transform: scale(0.94); }
+  36% { transform: scale(1.08); filter: drop-shadow(0 0 18px rgba(72,183,158,0.7)); }
+  48% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(72,183,158,0)); }
+}
+.anim-ad-pulse { animation: ad-pulse 1.5s ease-in-out infinite; transform-origin: center; }

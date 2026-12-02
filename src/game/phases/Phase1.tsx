@@ -15,7 +15,7 @@ interface GreetingProps {
 }
 
 /** How long the greeting stays up if nobody taps (ms). */
-const GREETING_MS = 14000;
+const GREETING_MS = 30000;
 
 /**
  * Lori flies in and delivers the welcome message. Tap anywhere to move on,

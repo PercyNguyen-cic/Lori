@@ -423,6 +423,13 @@ function SceneItem({ opt, hidden, ghost, swapTarget, disabled, onTap }: ItemProp
   const top = box.y + box.h / 2 - hitH / 2;
   const tappable = !disabled && (!hidden || ghost);
 
+  // keep the name tag on the item's own screen, never across a screen edge
+  const labelText = ghost ? '↩ Put back' : swapTarget ? `⇄ Swap: ${opt.variant.label}` : opt.variant.label;
+  const halfLabel = labelText.length * 6.5 + 24;
+  const cx = box.x + box.w / 2;
+  const sc = screenOf(cx);
+  const labelCenter = Math.min(Math.max(cx, SCREEN_WIDTH * sc + halfLabel + 12), SCREEN_WIDTH * (sc + 1) - halfLabel - 12);
+
   return (
     <button
       onPointerDown={tappable ? onTap : undefined}
@@ -459,12 +466,12 @@ function SceneItem({ opt, hidden, ghost, swapTarget, disabled, onTap }: ItemProp
       </div>
       {(!hidden || ghost) && (
         <span
-          className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1 text-xl font-extrabold shadow-lg ${
+          className={`absolute -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1 text-xl font-extrabold shadow-lg ${
             ghost ? 'bg-sky-600/90 text-white' : swapTarget ? 'bg-slate-800/70 text-white/80' : 'bg-slate-900/70 text-amber-100'
           }`}
-          style={{ top: Math.min(hitH - 8, box.y - top + box.h + 12) }}
+          style={{ top: Math.min(hitH - 8, box.y - top + box.h + 12), left: labelCenter - left }}
         >
-          {ghost ? '↩ Put back' : swapTarget ? `⇄ Swap: ${opt.variant.label}` : opt.variant.label}
+          {labelText}
         </span>
       )}
     </button>

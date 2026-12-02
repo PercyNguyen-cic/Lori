@@ -37,7 +37,7 @@ export default function Portal({ x, y, w = 320, open, zIndex = 8 }: PortalProps)
       {/* glow */}
       <div
         className="absolute rounded-[50%]"
-        style={{ inset: '-30%', background: 'radial-gradient(closest-side, rgba(167,139,250,0.7), rgba(56,189,248,0.25), transparent)' }}
+        style={{ inset: '-30%', background: 'radial-gradient(closest-side, rgba(72,183,158,0.75), rgba(25,94,121,0.35), transparent)' }}
       />
       {/* squash a spinning disc into an ellipse */}
       <div className="absolute inset-0" style={{ transform: `scaleY(0.36)`, transformOrigin: 'center' }}>
@@ -49,8 +49,8 @@ export default function Portal({ x, y, w = 320, open, zIndex = 8 }: PortalProps)
               className="w-full h-full rounded-full"
               style={{
                 background:
-                  'radial-gradient(circle, #0b1026 0 18%, transparent 19%), conic-gradient(from 0deg, #7c3aed, #38bdf8, #a78bfa, #22d3ee, #6366f1, #f0abfc, #7c3aed)',
-                boxShadow: '0 0 40px 10px rgba(167,139,250,0.8), inset 0 0 50px 20px rgba(11,16,38,0.9)',
+                  'radial-gradient(circle, #0d1f33 0 18%, transparent 19%), conic-gradient(from 0deg, #195e79, #48b79e, #224d5d, #8fdcc8, #17324f, #48b79e, #195e79)',
+                boxShadow: '0 0 40px 10px rgba(72,183,158,0.8), inset 0 0 50px 20px rgba(13,31,51,0.9)',
                 border: '6px solid rgba(255,255,255,0.7)',
               }}
             />

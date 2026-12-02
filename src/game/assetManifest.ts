@@ -16,14 +16,31 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   lori_drop: { path: '/assets/characters/lori_drop.png', label: 'Lori dropping in' },
 
   // ---- Loading screen ----
-  loading_bg: { path: '/assets/backgrounds/loading_bg.png', label: 'Loading screen background' },
 
   // ---- Backgrounds ----
-  bg_attract: { path: '/assets/backgrounds/bg_attract.png', label: 'Attract screen background' },
+  bg_attract: { path: '/assets/menu/menu_background.jpg', label: 'Background behind the greeting & tool select (same as the menu background)' },
   bg_forest: { path: '/assets/backgrounds/bg_forest.jpg', label: 'Forest / riverbed landscape (material selection)' },
   bg_conveyor: { path: '/assets/backgrounds/bg_conveyor.png', label: 'Conveyor belt workshop' },
   bg_museum: { path: '/assets/backgrounds/bg_museum.png', label: 'Museum display room' },
   bg_goodbye: { path: '/assets/backgrounds/bg_goodbye.png', label: 'Goodbye screen background' },
+
+  // ---- Main menu (title screen) ----
+  menu_background: { path: '/assets/menu/menu_background.jpg', label: 'Title screen background' },
+  menu_wave_1: { path: '/assets/menu/menu_wave_1.png', label: 'Wave 1' },
+  menu_wave_2: { path: '/assets/menu/menu_wave_2.png', label: 'Wave 2' },
+  menu_wave_3: { path: '/assets/menu/menu_wave_3.png', label: 'Wave 3' },
+  menu_clock_1: { path: '/assets/menu/menu_clock_1.png', label: 'Floating clock 1' },
+  menu_clock_2: { path: '/assets/menu/menu_clock_2.png', label: 'Floating clock 2' },
+  menu_clock_3: { path: '/assets/menu/menu_clock_3.png', label: 'Floating clock 3' },
+  menu_clock_4: { path: '/assets/menu/menu_clock_4.png', label: 'Floating clock 4' },
+  menu_clock_5: { path: '/assets/menu/menu_clock_5.png', label: 'Floating clock 5' },
+  menu_clock_6: { path: '/assets/menu/menu_clock_6.png', label: 'Floating clock 6' },
+  menu_clock_7: { path: '/assets/menu/menu_clock_7.png', label: 'Floating clock 7' },
+  menu_clock_8: { path: '/assets/menu/menu_clock_8.png', label: 'Floating clock 8' },
+  menu_clock_9: { path: '/assets/menu/menu_clock_9.png', label: 'Floating clock 9' },
+  menu_lori: { path: '/assets/menu/menu_lori.png', label: 'Lori (title screen)' },
+  menu_quote: { path: '/assets/menu/menu_quote.png', label: 'Quote' },
+  menu_play: { path: '/assets/menu/menu_play.png', label: 'Play button' },
 
   // ---- Effects ----
   portal: { path: '/assets/effects/portal.png', label: 'Time portal (spins; seen from slightly above)' },

@@ -44,7 +44,7 @@ export default function ClockWarp({ label, ticking = false }: ClockWarpProps) {
   }, [ticking]);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: '#140f2e' }}>
+    <div className="absolute inset-0 overflow-hidden" style={{ background: '#17324f' }}>
       {/* time tunnel, one per screen */}
       {[0, 1, 2].map((sc) => (
         <div
@@ -60,7 +60,7 @@ export default function ClockWarp({ label, ticking = false }: ClockWarpProps) {
               width: 2600,
               height: 2600,
               background:
-                'repeating-conic-gradient(from 0deg, rgba(124,58,237,0.55) 0deg 9deg, rgba(56,189,248,0.25) 9deg 18deg, rgba(20,15,46,0) 18deg 30deg)',
+                'repeating-conic-gradient(from 0deg, rgba(25,94,121,0.85) 0deg 9deg, rgba(72,183,158,0.4) 9deg 18deg, rgba(34,77,93,0) 18deg 30deg)',
               animationDirection: sc === 1 ? 'normal' : 'reverse',
             }}
           />
@@ -68,7 +68,7 @@ export default function ClockWarp({ label, ticking = false }: ClockWarpProps) {
       ))}
       <div
         className="absolute inset-0"
-        style={{ background: 'radial-gradient(ellipse at center, rgba(20,15,46,0) 20%, rgba(20,15,46,0.85) 75%)' }}
+        style={{ background: 'radial-gradient(ellipse at center, rgba(23,50,79,0) 20%, rgba(23,50,79,0.88) 75%)' }}
       />
 
       {/* streaks flying past */}
@@ -81,7 +81,7 @@ export default function ClockWarp({ label, ticking = false }: ClockWarpProps) {
             top: (i * 613) % STAGE_HEIGHT,
             width: 220 + ((i * 37) % 260),
             height: 6,
-            background: 'linear-gradient(90deg, transparent, rgba(254,240,138,0.9), transparent)',
+            background: 'linear-gradient(90deg, transparent, rgba(160,236,214,0.9), transparent)',
             animationDelay: `${(i % 9) * 0.11}s`,
             animationDuration: `${0.5 + (i % 5) * 0.12}s`,
           }}
@@ -102,7 +102,7 @@ export default function ClockWarp({ label, ticking = false }: ClockWarpProps) {
           width: SCREEN_WIDTH,
           top: STAGE_HEIGHT - 190,
           fontSize: '4rem',
-          textShadow: `0 6px 0 ${INK}, 0 0 30px rgba(167,139,250,0.9)`,
+          textShadow: `0 6px 0 ${INK}, 0 0 30px rgba(72,183,158,0.9)`,
         }}
       >
         {label}
@@ -119,11 +119,11 @@ function Clock({ cx, cy, size, speed, reverse = false }: { cx: number; cy: numbe
       {/* glow ring */}
       <div
         className="absolute rounded-full anim-clock-glow"
-        style={{ inset: -40, background: 'radial-gradient(circle, rgba(254,240,138,0.55), rgba(167,139,250,0.25) 55%, transparent 70%)' }}
+        style={{ inset: -40, background: 'radial-gradient(circle, rgba(72,183,158,0.6), rgba(25,94,121,0.35) 55%, transparent 70%)' }}
       />
       <svg viewBox="-100 -100 200 200" className="absolute inset-0 w-full h-full anim-clock-wobble">
         <circle r="94" fill="#fff7e0" stroke={INK} strokeWidth="8" />
-        <circle r="84" fill="none" stroke="#f59e0b" strokeWidth="3" strokeDasharray="2 6" />
+        <circle r="84" fill="none" stroke="#48b79e" strokeWidth="3" strokeDasharray="2 6" />
         {Array.from({ length: 12 }, (_, i) => {
           const a = (i / 12) * Math.PI * 2;
           const big = i % 3 === 0;
@@ -166,10 +166,10 @@ function Clock({ cx, cy, size, speed, reverse = false }: { cx: number; cy: numbe
         </g>
         {/* minute hand — whirling */}
         <g>
-          <line x1="0" y1="14" x2="0" y2="-70" stroke="#16a34a" strokeWidth="6" strokeLinecap="round" />
+          <line x1="0" y1="14" x2="0" y2="-70" stroke="#48b79e" strokeWidth="6" strokeLinecap="round" />
           <animateTransform attributeName="transform" type="rotate" from={reverse ? '360' : '0'} to={reverse ? '0' : '360'} dur={`${0.22 / speed}s`} repeatCount="indefinite" />
         </g>
-        <circle r="9" fill="#f59e0b" stroke={INK} strokeWidth="4" />
+        <circle r="9" fill="#48b79e" stroke={INK} strokeWidth="4" />
       </svg>
     </div>
   );

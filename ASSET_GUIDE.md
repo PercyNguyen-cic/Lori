@@ -6,7 +6,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 - **Have** = the file is already in the project.
 - Stones/bits have a `_raw` file (as found in the forest) and an optional `_shaped` file (after kids chip it at Station 1). Until the `_shaped` file exists, the raw stone is shown with its corners chipped off.
 - **Historical photos** (left screen of the museum): `public/assets/history/<tool>_history_1..3.jpg`, ideally 4:3 (e.g. 1120×840). Write each caption + photo credit in `HISTORY_PHOTOS` in `src/game/toolData.ts`. Only use photos that are public domain or that you have permission to show.
-- **Title screen**: the Play button is the one painted into `bg_attract.png`. If you move it in the art, update `PLAY_BUTTON` in `src/game/phases/LoadingScreen.tsx`.
+- **Title screen**: built from separate layers in `public/assets/menu/` (background, waves, clocks, Lori, quote, Play button). Positions and how much each piece bobs are in `src/game/menuLayout.ts`. Full-size originals are in `art-source/main-menu/`.
 - **Music**: put a looping track at `public/assets/audio/music.mp3` and it plays instead of the built-in tune. Volume is `MUSIC_VOLUME` in `src/game/sound.ts`.
 - `<tool>_final.png` is optional. Until it exists, the museum pedestal shows the kid's own build (handle + bit + their painted binding).
 - `portal.png`: draw it as a flat, front-facing circle — the game spins it and squashes it into an ellipse so it looks like a hole seen from slightly above.
@@ -32,17 +32,37 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/backgrounds/loading_bg.png` | Loading screen background |
 
 ## Backgrounds
 
 | Have | File | What it is |
 |---|---|---|
-| ✅ | `public/assets/backgrounds/bg_attract.png` | Attract screen background |
+| ✅ | `public/assets/menu/menu_background.jpg` | Background behind the greeting & tool select (same as the menu background) |
 | ✅ | `public/assets/backgrounds/bg_forest.jpg` | Forest / riverbed landscape (material selection) |
 |  | `public/assets/backgrounds/bg_conveyor.png` | Conveyor belt workshop |
 |  | `public/assets/backgrounds/bg_museum.png` | Museum display room |
 |  | `public/assets/backgrounds/bg_goodbye.png` | Goodbye screen background |
+
+## Main menu (title screen)
+
+| Have | File | What it is |
+|---|---|---|
+| ✅ | `public/assets/menu/menu_background.jpg` | Title screen background |
+| ✅ | `public/assets/menu/menu_wave_1.png` | Wave 1 |
+| ✅ | `public/assets/menu/menu_wave_2.png` | Wave 2 |
+| ✅ | `public/assets/menu/menu_wave_3.png` | Wave 3 |
+| ✅ | `public/assets/menu/menu_clock_1.png` | Floating clock 1 |
+| ✅ | `public/assets/menu/menu_clock_2.png` | Floating clock 2 |
+| ✅ | `public/assets/menu/menu_clock_3.png` | Floating clock 3 |
+| ✅ | `public/assets/menu/menu_clock_4.png` | Floating clock 4 |
+| ✅ | `public/assets/menu/menu_clock_5.png` | Floating clock 5 |
+| ✅ | `public/assets/menu/menu_clock_6.png` | Floating clock 6 |
+| ✅ | `public/assets/menu/menu_clock_7.png` | Floating clock 7 |
+| ✅ | `public/assets/menu/menu_clock_8.png` | Floating clock 8 |
+| ✅ | `public/assets/menu/menu_clock_9.png` | Floating clock 9 |
+| ✅ | `public/assets/menu/menu_lori.png` | Lori (title screen) |
+| ✅ | `public/assets/menu/menu_quote.png` | Quote |
+| ✅ | `public/assets/menu/menu_play.png` | Play button |
 
 ## Effects
 
