@@ -4,6 +4,7 @@ import AssetImage, { CATEGORY_COLORS } from '@/components/AssetImage';
 import Assembly, { useAssemblyLayout, OVERLAY_PAD, CHIP_CLIPS } from '@/components/Assembly';
 import PaintLayer, { type MaskSprite } from '@/components/PaintLayer';
 import Sparkles from '@/components/Sparkles';
+import StoneFlakes from '@/components/StoneFlakes';
 import Portal from '@/components/Portal';
 import { Sound } from '@/game/sound';
 import { useAsset, useSpriteColor } from '@/game/assets';
@@ -71,6 +72,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const [burst, setBurst] = useState<{ x: number; y: number; id: number; flakes?: boolean } | null>(null);
   const [paintPng, setPaintPng] = useState<string | null>(null);
+  const [chips, setChips] = useState<{ x: number; y: number; angle: number; id: number }[]>([]);
   const [portal, setPortal] = useState<{ x: number; y: number; open: boolean }>({ x: STATION_X[0], y: PORTAL_Y[0], open: false });
   /** which pieces have dropped out of a portal: stone, handle, binding */
   const [arrived, setArrived] = useState([false, false, false]);
@@ -114,18 +116,28 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   );
 
   /* ── Sizes & positions ── */
-  const layout = useAssemblyLayout(tool, TOOL_MAX_W, TOOL_MAX_H);
+  const layout = useAssemblyLayout(tool, TOOL_MAX_W, TOOL_MAX_H, attached);
   const toolLeft = toolX - layout.w / 2;
   const toolTop = TOOL_BOTTOM - layout.h;
   const target = { x: toolLeft + layout.attach.x, y: toolTop + layout.attach.y };
 
-  const stoneKeys = shaped ? layout.bitKeys : [mat2.rawAsset];
+  /* The stone's pictures in order: raw → chip stages → final shaped.
+     Each tap shows the next one (falling back to the raw stone with its
+     corners clipped off if that picture doesn't exist yet). */
+  const stoneStages = [mat2.rawAsset, ...(mat2.chipStages ?? [])];
+  const stageIdx = shaped ? -1 : Math.min(tapCount, stoneStages.length - 1);
+  const stoneKeys = shaped
+    ? [mat2.shapedAsset, ...stoneStages.slice().reverse()].filter((k): k is string => Boolean(k))
+    : stoneStages.slice(0, stageIdx + 1).reverse();
   const stoneArt = useAsset(stoneKeys);
-  const stoneScale = stoneArt.asset ? STONE_WORK / Math.max(stoneArt.asset.w, stoneArt.asset.h) : 1;
+  const rawStone = useAsset([mat2.rawAsset]);
+  // one scale for every stage (from the raw stone), so the stone visibly loses pieces
+  const stoneScale = rawStone.asset ? STONE_WORK / Math.max(rawStone.asset.w, rawStone.asset.h) : 1;
   const stoneW = stoneArt.asset ? stoneArt.asset.w * stoneScale : 180;
   const stoneH = stoneArt.asset ? stoneArt.asset.h * stoneScale : 180;
-  const usingShapedArt = Boolean(shaped && stoneArt.asset && stoneArt.asset.key === mat2.shapedAsset);
-  const stoneClip = usingShapedArt ? 'none' : CHIP_CLIPS[Math.min(tapCount, CHIP_CLIPS.length - 1)];
+  const onRawArt = !stoneArt.asset || stoneArt.asset.key === mat2.rawAsset;
+  const stoneClip = onRawArt ? CHIP_CLIPS[Math.min(tapCount, CHIP_CLIPS.length - 1)] : 'none';
+  const stoneColor = useSpriteColor([mat2.rawAsset], '#9ca3af');
   const stoneCenter = drag ? { x: drag.x, y: drag.y } : { x: stoneX, y: TOOL_BOTTOM - stoneH / 2 };
 
   const paintColor = useSpriteColor(
@@ -169,8 +181,14 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   function chipTap(e: React.PointerEvent) {
     if (shaped || moving || !stoneReady) return;
     Sound.chip();
-    const p = toStage(e);
-    setBurst({ x: p.x, y: p.y, id: Date.now(), flakes: true });
+    // flakes fly off the part of the stone this tap chips away
+    const from = mat2.chipFrom?.[tapCount];
+    const cx = stoneX;
+    const cy = TOOL_BOTTOM - stoneH / 2;
+    const fx = from ? cx + (from.x - 0.5) * stoneW : toStage(e).x;
+    const fy = from ? cy + (from.y - 0.5) * stoneH : toStage(e).y;
+    const ang = Math.hypot(fx - cx, fy - cy) > 8 ? Math.atan2(fy - cy, fx - cx) : -Math.PI / 2;
+    setChips((c) => [...c.slice(-3), { x: fx, y: fy, angle: ang, id: Date.now() + Math.random() }]);
     setWobble((w) => (w > 0 ? -1 : 1));
     later(() => setWobble(0), 140);
     const next = tapCount + 1;
@@ -210,6 +228,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
       Sound.snap();
       setAttached(true);
       setBurst({ x: target.x, y: target.y, id: Date.now() });
+      setChips((c) => [...c.slice(-3), { x: target.x, y: target.y, angle: -Math.PI / 2, id: Date.now() + Math.random() }]);
       later(
         () =>
           runBelt(
@@ -238,11 +257,12 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   );
   const paintSprites = useMemo<MaskSprite[]>(() => {
     const out: MaskSprite[] = [];
+    if (layout.composite) return [{ src: layout.composite.path, x: padX, y: padY, w: layout.w, h: layout.h }];
     if (layout.handleAsset) out.push({ src: layout.handleAsset.path, x: padX, y: padY, w: layout.w, h: layout.h });
     if (layout.bitAsset)
       out.push({ src: layout.bitAsset.path, x: padX + layout.bit.x, y: padY + layout.bit.y, w: layout.bit.w, h: layout.bit.h });
     return out;
-  }, [layout.handleAsset, layout.bitAsset, layout.w, layout.h, layout.bit.x, layout.bit.y, layout.bit.w, layout.bit.h, padX, padY]);
+  }, [layout.composite, layout.handleAsset, layout.bitAsset, layout.w, layout.h, layout.bit.x, layout.bit.y, layout.bit.w, layout.bit.h, padX, padY]);
   const handlePaintDone = useCallback(
     (png: string) => {
       setPaintPng(png);
@@ -482,6 +502,10 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
             transition: 'opacity 0.7s ease',
           }}
         />
+      ))}
+
+      {chips.map((c) => (
+        <StoneFlakes key={c.id} x={c.x} y={c.y} angle={c.angle} color={stoneColor} />
       ))}
 
       {burst && (

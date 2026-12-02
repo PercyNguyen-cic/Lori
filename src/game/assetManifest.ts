@@ -46,9 +46,9 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   portal: { path: '/assets/effects/portal.png', label: 'Time portal (spins; seen from slightly above)' },
 
   // ---- Historical photos (museum screen, left) ----
-  bow_history_1: { path: '/assets/history/bow_history_1.jpg', label: 'Bow & arrow in use — historical photo 1' },
-  bow_history_2: { path: '/assets/history/bow_history_2.jpg', label: 'Bow & arrow in use — historical photo 2' },
-  bow_history_3: { path: '/assets/history/bow_history_3.jpg', label: 'Bow & arrow in use — historical photo 3' },
+  arrow_history_1: { path: '/assets/history/arrow_history_1.jpg', label: 'Arrow in use — historical photo 1' },
+  arrow_history_2: { path: '/assets/history/arrow_history_2.jpg', label: 'Arrow in use — historical photo 2' },
+  arrow_history_3: { path: '/assets/history/arrow_history_3.jpg', label: 'Arrow in use — historical photo 3' },
   adze_history_1: { path: '/assets/history/adze_history_1.jpg', label: 'Adze in use — historical photo 1' },
   adze_history_2: { path: '/assets/history/adze_history_2.jpg', label: 'Adze in use — historical photo 2' },
   adze_history_3: { path: '/assets/history/adze_history_3.jpg', label: 'Adze in use — historical photo 3' },
@@ -59,28 +59,36 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   // ---- Conveyor ----
   conveyor_strip: { path: '/assets/tools/conveyor_strip.png', label: 'Conveyor belt strip' },
 
-  // ---- Bow & Arrow ----
-  bow_card: { path: '/assets/tools/bow_card.png', label: 'Bow & Arrow card' },
-  bow_branch_dogwood_raw: { path: '/assets/tools/bow_branch_dogwood_raw.png', label: 'Raw dogwood branch' },
-  bow_branch_ash_raw: { path: '/assets/tools/bow_branch_ash_raw.png', label: 'Raw ash branch' },
-  bow_stone_chert_raw: { path: '/assets/tools/bow_stone_chert_raw.png', label: 'Raw chert chunk' },
-  bow_stone_chert_shaped: { path: '/assets/tools/bow_stone_chert_shaped.png', label: 'Chipped chert point' },
-  bow_stone_flint_raw: { path: '/assets/tools/bow_stone_flint_raw.png', label: 'Raw flint chunk' },
-  bow_stone_flint_shaped: { path: '/assets/tools/bow_stone_flint_shaped.png', label: 'Chipped flint point' },
-  bow_feather_sinew: { path: '/assets/tools/bow_feather_sinew.png', label: 'Turkey feather + sinew' },
-  bow_feather_cord: { path: '/assets/tools/bow_feather_cord.png', label: 'Turkey feather + plant cordage' },
-  bow_final: { path: '/assets/tools/bow_final.png', label: 'Completed bow & arrow' },
+  // ---- Arrow ----
+  arrow_card: { path: '/assets/tools/arrow_card.png', label: 'Arrow card' },
+  arrow_branch_dogwood_raw: { path: '/assets/tools/arrow_branch_dogwood_raw.png', label: 'Raw dogwood branch' },
+  arrow_branch_ash_raw: { path: '/assets/tools/arrow_branch_ash_raw.png', label: 'Raw ash branch' },
+  arrow_stone_chert_raw: { path: '/assets/tools/arrow_stone_chert_raw.png', label: 'Raw chert chunk' },
+  arrow_stone_chert_shaped: { path: '/assets/tools/arrow_stone_chert_shaped.png', label: 'Chipped chert point' },
+  arrow_stone_flint_raw: { path: '/assets/tools/arrow_stone_flint_raw.png', label: 'Raw flint chunk' },
+  arrow_stone_flint_shaped: { path: '/assets/tools/arrow_stone_flint_shaped.png', label: 'Chipped flint point' },
+  arrow_feather_sinew: { path: '/assets/tools/arrow_feather_sinew.png', label: 'Turkey feather + sinew' },
+  arrow_feather_cord: { path: '/assets/tools/arrow_feather_cord.png', label: 'Turkey feather + plant cordage' },
+  arrow_final: { path: '/assets/tools/arrow_final.png', label: 'Completed arrow' },
 
   // ---- Adze ----
-  adze_card: { path: '/assets/tools/adze_card.png', label: 'Adze card' },
+  adze_card: { path: '/assets/tools/adze_card.png', label: 'Adze card (silhouette on the tool select screen)' },
   adze_handle_maple_raw: { path: '/assets/tools/adze_handle_maple_raw.png', label: 'Raw maple handle' },
   adze_handle_antler_raw: { path: '/assets/tools/adze_handle_antler_raw.png', label: 'Raw elk antler handle' },
   adze_stone_basalt_raw: { path: '/assets/tools/adze_stone_basalt_raw.png', label: 'Raw basalt chunk' },
-  adze_stone_basalt_shaped: { path: '/assets/tools/adze_stone_basalt_shaped.png', label: 'Ground basalt bit' },
+  adze_stone_basalt_chip1: { path: '/assets/tools/adze_stone_basalt_chip1.png', label: 'Basalt bit — chip stage 1' },
+  adze_stone_basalt_chip2: { path: '/assets/tools/adze_stone_basalt_chip2.png', label: 'Basalt bit — chip stage 2' },
+  adze_stone_basalt_shaped: { path: '/assets/tools/adze_stone_basalt_shaped.png', label: 'FINAL chipped/polished — Ground basalt bit' },
   adze_stone_greenstone_raw: { path: '/assets/tools/adze_stone_greenstone_raw.png', label: 'Raw greenstone chunk' },
-  adze_stone_greenstone_shaped: { path: '/assets/tools/adze_stone_greenstone_shaped.png', label: 'Ground greenstone bit' },
+  adze_stone_greenstone_chip1: { path: '/assets/tools/adze_stone_greenstone_chip1.png', label: 'Greenstone bit — chip stage 1' },
+  adze_stone_greenstone_chip2: { path: '/assets/tools/adze_stone_greenstone_chip2.png', label: 'Greenstone bit — chip stage 2' },
+  adze_stone_greenstone_shaped: { path: '/assets/tools/adze_stone_greenstone_shaped.png', label: 'FINAL chipped/polished — Ground greenstone bit' },
   adze_lashing_rawhide: { path: '/assets/tools/adze_lashing_rawhide.png', label: 'Wet rawhide lashing' },
   adze_lashing_spruce: { path: '/assets/tools/adze_lashing_spruce.png', label: 'Spruce root lashing' },
+  adze_stage2_antler_basalt: { path: '/assets/tools/adze_stage2_antler_basalt.png', label: 'Stage 2: antler handle + basalt bit, put together' },
+  adze_stage2_antler_greenstone: { path: '/assets/tools/adze_stage2_antler_greenstone.png', label: 'Stage 2: antler handle + greenstone bit, put together' },
+  adze_stage2_maple_basalt: { path: '/assets/tools/adze_stage2_maple_basalt.png', label: 'Stage 2: maple handle + basalt bit, put together' },
+  adze_stage2_maple_greenstone: { path: '/assets/tools/adze_stage2_maple_greenstone.png', label: 'Stage 2: maple handle + greenstone bit, put together' },
   adze_final: { path: '/assets/tools/adze_final.png', label: 'Completed adze' },
 
   // ---- Fishing Spear ----

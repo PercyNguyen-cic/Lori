@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import AssetImage from './AssetImage';
 import { useAsset, type LoadedAsset } from '@/game/assets';
 import type { ResolvedTool } from '@/game/types';
+import { STAGE2_ART } from '@/game/toolData';
 
 /**
  * Corners knocked off the stone with each tap at Station 1. Used until a
@@ -11,7 +12,6 @@ export const CHIP_CLIPS = [
   'none',
   'polygon(20% 0, 100% 0, 100% 100%, 0 100%, 0 24%)',
   'polygon(20% 0, 100% 0, 100% 76%, 78% 100%, 0 100%, 0 24%)',
-  'polygon(20% 0, 82% 0, 100% 22%, 100% 76%, 78% 100%, 0 100%, 0 24%)',
   'polygon(20% 0, 82% 0, 100% 22%, 100% 76%, 78% 100%, 18% 100%, 0 80%, 0 24%)',
 ];
 export const CHIPPED = CHIP_CLIPS[CHIP_CLIPS.length - 1];
@@ -37,6 +37,8 @@ export interface AssemblyLayout {
   /** the images actually used (null = placeholder) */
   handleAsset: LoadedAsset | null;
   bitAsset: LoadedAsset | null;
+  /** the put-together "stage 2" picture, when it's being used */
+  composite: LoadedAsset | null;
 }
 
 /**
@@ -44,15 +46,42 @@ export interface AssemblyLayout {
  * handle. Both pieces use the same scale, so the size difference you painted
  * between the handle and the bit is kept.
  */
-export function useAssemblyLayout(tool: ResolvedTool, maxW: number, maxH: number): AssemblyLayout {
+export function useAssemblyLayout(
+  tool: ResolvedTool,
+  maxW: number,
+  maxH: number,
+  /** true once the stone is on the handle: use the stage 2 picture if there is one */
+  combined = false,
+): AssemblyLayout {
   const [m1, m2] = tool.materials;
+  const stage2 = STAGE2_ART[`${m1.rawAsset}+${m2.rawAsset}`];
+  const comp = useAsset([combined && stage2 ? stage2.asset : null]);
   const handleKeys = [m1.rawAsset];
   const bitKeys = m2.shapedAsset ? [m2.shapedAsset, m2.rawAsset] : [m2.rawAsset];
   const handle = useAsset(handleKeys);
   const bitAsset = useAsset(bitKeys);
   const attach = m1.attach ?? DEFAULT_ATTACH;
 
-  const layout = layoutFor(handle.asset, bitAsset.asset, attach, maxW, maxH, handle.ready && bitAsset.ready, handleKeys, bitKeys);
+  if (combined && stage2 && comp.asset) {
+    // the put-together picture replaces the handle + stone stack
+    const c = comp.asset;
+    const scale = Math.min(maxW / c.w, maxH / c.h);
+    const w = c.w * scale;
+    const h = c.h * scale;
+    return {
+      ready: true,
+      w,
+      h,
+      bit: { x: 0, y: 0, w: 0, h: 0 },
+      attach: { x: stage2.joint.x * w, y: stage2.joint.y * h },
+      handleKeys,
+      bitKeys,
+      handleAsset: handle.asset,
+      bitAsset: bitAsset.asset,
+      composite: c,
+    };
+  }
+  const layout = layoutFor(handle.asset, bitAsset.asset, attach, maxW, maxH, handle.ready && bitAsset.ready && comp.ready, handleKeys, bitKeys);
   if (bitAsset.asset && m2.shapedAsset && bitAsset.asset.key !== m2.shapedAsset) layout.bitClip = CHIPPED;
   return layout;
 }
@@ -80,6 +109,7 @@ function layoutFor(
   const ax = attach.x * w;
   const ay = attach.y * h;
   return {
+    composite: null,
     handleAsset: handle,
     bitAsset: bit,
     ready,
@@ -109,6 +139,16 @@ export default function Assembly({ layout, showBit, overlay, className = '', sty
   const { w, h, bit } = layout;
   return (
     <div className={`relative ${className}`} style={{ width: w, height: h, ...style }}>
+      {layout.composite ? (
+        <img
+          key={layout.composite.key}
+          src={layout.composite.path}
+          alt=""
+          className="absolute inset-0 w-full h-full anim-snap-in"
+          draggable={false}
+        />
+      ) : (
+      <>
       <AssetImage
         assetKey={layout.handleKeys[0]}
         fallbackKey={layout.handleKeys.slice(1)}
@@ -123,6 +163,8 @@ export default function Assembly({ layout, showBit, overlay, className = '', sty
           style={{ left: bit.x, top: bit.y, width: bit.w, height: bit.h, clipPath: layout.bitClip }}
           showLabel={false}
         />
+      )}
+      </>
       )}
       {overlay && (
         <div

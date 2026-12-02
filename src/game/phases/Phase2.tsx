@@ -494,6 +494,9 @@ function resolveTool(tool: ToolSpec, picks: Record<string, MaterialVariant>): Re
       station: mat.station,
       attach: v.attach,
       paintColor: v.paintColor,
+      loriSays: v.loriSays,
+      chipStages: v.chipStages,
+      chipFrom: v.chipFrom,
     };
     return m;
   }) as [ResolvedMaterial, ResolvedMaterial, ResolvedMaterial];

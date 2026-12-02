@@ -4,7 +4,8 @@ export const STAGE_WIDTH = 5760;
 export const STAGE_HEIGHT = 1080;
 export const SCREEN_WIDTH = 1920; // 5760 / 3
 
-export const TAPS_TO_SHAPE = 4;
+/** taps to chip the stone into shape (one per chip stage of the art) */
+export const TAPS_TO_SHAPE = 3;
 
 /** Seconds without a touch before Lori asks "Still there?" */
 export const IDLE_WARN_SECONDS = 60;
@@ -17,35 +18,35 @@ export const GOODBYE_COUNTDOWN = 5;
 
 export const TOOLS: ToolSpec[] = [
   {
-    id: 'bow',
-    name: 'Woodland Self-Bow & Arrow',
-    shortName: 'Bow & Arrow',
+    id: 'arrow',
+    name: 'Stone-Tipped Arrow',
+    shortName: 'Arrow',
     originRegion: 'Eastern Woodlands / Plains',
-    cardAsset: 'bow_card',
-    finalAsset: 'bow_final',
-    silhouetteAsset: 'bow_silhouette',
+    cardAsset: 'arrow_card',
+    finalAsset: 'arrow_final',
+    silhouetteAsset: 'arrow_silhouette',
     materials: [
       {
-        id: 'bow_branch',
-        label: 'Hardwood Branch',
+        id: 'arrow_branch',
+        label: 'Arrow Shaft',
         noun: 'arrow shaft',
         category: 'wood',
         variants: [
           {
-            id: 'bow_branch_dogwood',
+            id: 'arrow_branch_dogwood',
             label: 'Dogwood Branch',
             loriSays: 'Dogwood grows long, straight shoots. They make perfect arrows!',
-            rawAsset: 'bow_branch_dogwood_raw',
-            finalAsset: 'bow_branch_dogwood_raw',
+            rawAsset: 'arrow_branch_dogwood_raw',
+            finalAsset: 'arrow_branch_dogwood_raw',
             forageX: 880,
             forageY: 480,
           },
           {
-            id: 'bow_branch_ash',
+            id: 'arrow_branch_ash',
             label: 'Ash Branch',
-            loriSays: 'Ash wood is strong and bendy, so it can flex without snapping!',
-            rawAsset: 'bow_branch_ash_raw',
-            finalAsset: 'bow_branch_ash_raw',
+            loriSays: 'Ash wood is strong and straight-grained, so your arrow flies true!',
+            rawAsset: 'arrow_branch_ash_raw',
+            finalAsset: 'arrow_branch_ash_raw',
             forageX: 1450,
             forageY: 700,
           },
@@ -55,28 +56,28 @@ export const TOOLS: ToolSpec[] = [
         station: 1,
       },
       {
-        id: 'bow_stone',
+        id: 'arrow_stone',
         label: 'Chipped Stone Point',
         noun: 'stone point',
         category: 'stone',
         variants: [
           {
-            id: 'bow_stone_chert',
+            id: 'arrow_stone_chert',
             label: 'Chert Point',
             loriSays: 'Chert breaks into super sharp edges when you chip it!',
-            rawAsset: 'bow_stone_chert_raw',
-            shapedAsset: 'bow_stone_chert_shaped',
-            finalAsset: 'bow_stone_chert_shaped',
+            rawAsset: 'arrow_stone_chert_raw',
+            shapedAsset: 'arrow_stone_chert_shaped',
+            finalAsset: 'arrow_stone_chert_shaped',
             forageX: 2400,
             forageY: 660,
           },
           {
-            id: 'bow_stone_flint',
+            id: 'arrow_stone_flint',
             label: 'Flint Point',
             loriSays: 'Flint is glassy and sharp, and it can make sparks for a fire too!',
-            rawAsset: 'bow_stone_flint_raw',
-            shapedAsset: 'bow_stone_flint_shaped',
-            finalAsset: 'bow_stone_flint_shaped',
+            rawAsset: 'arrow_stone_flint_raw',
+            shapedAsset: 'arrow_stone_flint_shaped',
+            finalAsset: 'arrow_stone_flint_shaped',
             forageX: 3300,
             forageY: 520,
           },
@@ -86,26 +87,26 @@ export const TOOLS: ToolSpec[] = [
         station: 2,
       },
       {
-        id: 'bow_feather',
+        id: 'arrow_feather',
         label: 'Turkey Feather + Sinew',
         noun: 'binding',
         category: 'cordage',
         variants: [
           {
-            id: 'bow_feather_sinew',
+            id: 'arrow_feather_sinew',
             label: 'Sinew Twine',
             loriSays: 'Sinew comes from animal tendons. It shrinks tight as it dries!',
-            rawAsset: 'bow_feather_sinew',
-            finalAsset: 'bow_feather_sinew',
+            rawAsset: 'arrow_feather_sinew',
+            finalAsset: 'arrow_feather_sinew',
             forageX: 4350,
             forageY: 520,
           },
           {
-            id: 'bow_feather_cord',
+            id: 'arrow_feather_cord',
             label: 'Plant Cordage',
             loriSays: 'People twisted plant fibres into strong string. No animal needed!',
-            rawAsset: 'bow_feather_cord',
-            finalAsset: 'bow_feather_cord',
+            rawAsset: 'arrow_feather_cord',
+            finalAsset: 'arrow_feather_cord',
             forageX: 5150,
             forageY: 700,
           },
@@ -116,9 +117,9 @@ export const TOOLS: ToolSpec[] = [
       },
     ],
     originFact:
-      'Straight-grained hardwoods and flaked stone created high projectile velocity for hunting small game and defense.',
+      'A straight shaft and a sharp flaked-stone point let an arrow fly fast and true, for hunting small game.',
     summary:
-      'A bendy wooden bow paired with a stone-tipped arrow. Eastern Woodlands and Plains peoples crafted these for hunting and protection.',
+      'A straight wooden shaft with a sharp stone point bound to its tip. Eastern Woodlands and Plains peoples made arrows like these for hunting.',
   },
   {
     id: 'adze',
@@ -170,6 +171,9 @@ export const TOOLS: ToolSpec[] = [
         variants: [
           {
             id: 'adze_stone_basalt',
+            chipStages: ['adze_stone_basalt_chip1', 'adze_stone_basalt_chip2'],
+            // where each tap chips a flake off: 1st top, 2nd/3rd as drawn in the stage art
+            chipFrom: [{ x: 0.5, y: 0.05 }, { x: 0.9, y: 0.9 }, { x: 0.1, y: 0.1 }],
             label: 'Basalt Bit',
             loriSays: 'Basalt is a hard volcanic rock found in lots of rivers. Easy to find and great for chopping!',
             rawAsset: 'adze_stone_basalt_raw',
@@ -181,14 +185,17 @@ export const TOOLS: ToolSpec[] = [
           },
           {
             id: 'adze_stone_greenstone',
+            chipStages: ['adze_stone_greenstone_chip1', 'adze_stone_greenstone_chip2'],
+            // where each tap chips a flake off: 1st top, 2nd/3rd as drawn in the stage art
+            chipFrom: [{ x: 0.5, y: 0.05 }, { x: 0.5, y: 0.95 }, { x: 0.6, y: 0.95 }],
             label: 'Greenstone Bit',
             loriSays: 'Greenstone is extra tough and keeps a sharp edge a long time. It was so special that people traded it far away!',
             rawAsset: 'adze_stone_greenstone_raw',
             shapedAsset: 'adze_stone_greenstone_shaped',
             finalAsset: 'adze_stone_greenstone_shaped',
-            forageX: 3774,
-            forageY: 777,
-            forageBox: { x: 3699, y: 724, w: 151, h: 106 },
+            forageX: 3545,
+            forageY: 863,
+            forageBox: { x: 3470, y: 810, w: 151, h: 106 },
           },
         ],
         forageX: 2850,
@@ -339,15 +346,29 @@ export const TOOLS: ToolSpec[] = [
 ];
 
 /**
+ * "Stage 2" art: the handle and stone already put together, one picture per
+ * combination. Shown once the stone snaps onto the handle (and on the museum
+ * pedestal). `joint` is where the stone meets the handle (0-1 of the picture),
+ * which is where the binding gets painted.
+ * Key: `<handle rawAsset>+<stone rawAsset>`.
+ */
+export const STAGE2_ART: Record<string, { asset: string; joint: { x: number; y: number } }> = {
+  'adze_handle_antler_raw+adze_stone_basalt_raw': { asset: 'adze_stage2_antler_basalt', joint: { x: 0.55, y: 0.15 } },
+  'adze_handle_antler_raw+adze_stone_greenstone_raw': { asset: 'adze_stage2_antler_greenstone', joint: { x: 0.6, y: 0.15 } },
+  'adze_handle_maple_raw+adze_stone_basalt_raw': { asset: 'adze_stage2_maple_basalt', joint: { x: 0.42, y: 0.18 } },
+  'adze_handle_maple_raw+adze_stone_greenstone_raw': { asset: 'adze_stage2_maple_greenstone', joint: { x: 0.45, y: 0.18 } },
+};
+
+/**
  * Historical photos shown on the left screen of the museum reveal.
  * Put the images in public/assets/history/ (see ASSET_GUIDE.md) and fill
  * in each caption — include who/where/when and the photo credit.
  */
 export const HISTORY_PHOTOS: Record<string, { asset: string; caption: string }[]> = {
-  bow: [
-    { asset: 'bow_history_1', caption: '' },
-    { asset: 'bow_history_2', caption: '' },
-    { asset: 'bow_history_3', caption: '' },
+  arrow: [
+    { asset: 'arrow_history_1', caption: '' },
+    { asset: 'arrow_history_2', caption: '' },
+    { asset: 'arrow_history_3', caption: '' },
   ],
   adze: [
     { asset: 'adze_history_1', caption: '' },

@@ -125,6 +125,11 @@ export function Select({ onSelect }: SelectProps) {
             <AssetImage
               assetKey={tool.cardAsset}
               className="max-w-full max-h-full object-contain"
+              style={{
+                height: '100%',
+                // light rim so a dark silhouette shows against the background
+                filter: 'drop-shadow(0 0 2px rgba(255,255,255,0.95)) drop-shadow(0 0 14px rgba(72,183,158,0.9))',
+              }}
             />
           </div>
           <h2 className="text-4xl font-extrabold text-white mt-6 text-center leading-tight">

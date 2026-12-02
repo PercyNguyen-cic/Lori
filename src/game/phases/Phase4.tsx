@@ -296,7 +296,7 @@ function GoodbyeScreen({ onReset }: { onReset: () => void }) {
  */
 function Artifact({ tool, paintPng }: { tool: ResolvedTool; paintPng: string | null }) {
   const final = useAsset([tool.finalAsset]);
-  const layout = useAssemblyLayout(tool, 560, 420);
+  const layout = useAssemblyLayout(tool, 560, 420, true);
   if (!final.ready) return null;
   if (final.asset) {
     return <img src={final.asset.path} alt={tool.name} className="w-full h-full object-contain" draggable={false} />;

@@ -27,6 +27,13 @@ export interface MaterialVariant {
   paintColor?: string;
   /** What Lori tells the child about this material when they pick it. */
   loriSays?: string;
+  /**
+   * Stones only: the in-between chipped pictures, one per tap before the
+   * final `shapedAsset` (e.g. [chip1, chip2]).
+   */
+  chipStages?: string[];
+  /** Stones only: where each tap knocks a flake off (0-1 of the stone picture), one per tap. */
+  chipFrom?: { x: number; y: number }[];
 }
 
 export interface MaterialSpec {
@@ -72,6 +79,8 @@ export interface ResolvedMaterial {
   attach?: { x: number; y: number };
   paintColor?: string;
   loriSays?: string;
+  chipStages?: string[];
+  chipFrom?: { x: number; y: number }[];
 }
 
 export interface ResolvedTool {

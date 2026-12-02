@@ -74,9 +74,9 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/history/bow_history_1.jpg` | Bow & arrow in use — historical photo 1 |
-|  | `public/assets/history/bow_history_2.jpg` | Bow & arrow in use — historical photo 2 |
-|  | `public/assets/history/bow_history_3.jpg` | Bow & arrow in use — historical photo 3 |
+|  | `public/assets/history/arrow_history_1.jpg` | Arrow in use — historical photo 1 |
+|  | `public/assets/history/arrow_history_2.jpg` | Arrow in use — historical photo 2 |
+|  | `public/assets/history/arrow_history_3.jpg` | Arrow in use — historical photo 3 |
 |  | `public/assets/history/adze_history_1.jpg` | Adze in use — historical photo 1 |
 |  | `public/assets/history/adze_history_2.jpg` | Adze in use — historical photo 2 |
 |  | `public/assets/history/adze_history_3.jpg` | Adze in use — historical photo 3 |
@@ -90,34 +90,42 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 |---|---|---|
 |  | `public/assets/tools/conveyor_strip.png` | Conveyor belt strip |
 
-## Bow & Arrow
+## Arrow
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/tools/bow_card.png` | Bow & Arrow card |
-|  | `public/assets/tools/bow_branch_dogwood_raw.png` | Raw dogwood branch |
-|  | `public/assets/tools/bow_branch_ash_raw.png` | Raw ash branch |
-|  | `public/assets/tools/bow_stone_chert_raw.png` | Raw chert chunk |
-|  | `public/assets/tools/bow_stone_chert_shaped.png` | Chipped chert point |
-|  | `public/assets/tools/bow_stone_flint_raw.png` | Raw flint chunk |
-|  | `public/assets/tools/bow_stone_flint_shaped.png` | Chipped flint point |
-|  | `public/assets/tools/bow_feather_sinew.png` | Turkey feather + sinew |
-|  | `public/assets/tools/bow_feather_cord.png` | Turkey feather + plant cordage |
-|  | `public/assets/tools/bow_final.png` | Completed bow & arrow |
+|  | `public/assets/tools/arrow_card.png` | Arrow card |
+|  | `public/assets/tools/arrow_branch_dogwood_raw.png` | Raw dogwood branch |
+|  | `public/assets/tools/arrow_branch_ash_raw.png` | Raw ash branch |
+|  | `public/assets/tools/arrow_stone_chert_raw.png` | Raw chert chunk |
+|  | `public/assets/tools/arrow_stone_chert_shaped.png` | Chipped chert point |
+|  | `public/assets/tools/arrow_stone_flint_raw.png` | Raw flint chunk |
+|  | `public/assets/tools/arrow_stone_flint_shaped.png` | Chipped flint point |
+|  | `public/assets/tools/arrow_feather_sinew.png` | Turkey feather + sinew |
+|  | `public/assets/tools/arrow_feather_cord.png` | Turkey feather + plant cordage |
+|  | `public/assets/tools/arrow_final.png` | Completed arrow |
 
 ## Adze
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/tools/adze_card.png` | Adze card |
+| ✅ | `public/assets/tools/adze_card.png` | Adze card (silhouette on the tool select screen) |
 | ✅ | `public/assets/tools/adze_handle_maple_raw.png` | Raw maple handle |
 | ✅ | `public/assets/tools/adze_handle_antler_raw.png` | Raw elk antler handle |
 | ✅ | `public/assets/tools/adze_stone_basalt_raw.png` | Raw basalt chunk |
-|  | `public/assets/tools/adze_stone_basalt_shaped.png` | Ground basalt bit |
+| ✅ | `public/assets/tools/adze_stone_basalt_chip1.png` | Basalt bit — chip stage 1 |
+| ✅ | `public/assets/tools/adze_stone_basalt_chip2.png` | Basalt bit — chip stage 2 |
+| ✅ | `public/assets/tools/adze_stone_basalt_shaped.png` | FINAL chipped/polished — Ground basalt bit |
 | ✅ | `public/assets/tools/adze_stone_greenstone_raw.png` | Raw greenstone chunk |
-|  | `public/assets/tools/adze_stone_greenstone_shaped.png` | Ground greenstone bit |
+| ✅ | `public/assets/tools/adze_stone_greenstone_chip1.png` | Greenstone bit — chip stage 1 |
+| ✅ | `public/assets/tools/adze_stone_greenstone_chip2.png` | Greenstone bit — chip stage 2 |
+| ✅ | `public/assets/tools/adze_stone_greenstone_shaped.png` | FINAL chipped/polished — Ground greenstone bit |
 | ✅ | `public/assets/tools/adze_lashing_rawhide.png` | Wet rawhide lashing |
 | ✅ | `public/assets/tools/adze_lashing_spruce.png` | Spruce root lashing |
+| ✅ | `public/assets/tools/adze_stage2_antler_basalt.png` | Stage 2: antler handle + basalt bit, put together |
+| ✅ | `public/assets/tools/adze_stage2_antler_greenstone.png` | Stage 2: antler handle + greenstone bit, put together |
+| ✅ | `public/assets/tools/adze_stage2_maple_basalt.png` | Stage 2: maple handle + basalt bit, put together |
+| ✅ | `public/assets/tools/adze_stage2_maple_greenstone.png` | Stage 2: maple handle + greenstone bit, put together |
 |  | `public/assets/tools/adze_final.png` | Completed adze |
 
 ## Fishing Spear
