@@ -1,22 +1,37 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+
+export interface MaskSprite {
+  src: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 interface PaintLayerProps {
   /** canvas size in stage px */
   width: number;
   height: number;
   color: string;
-  /** circle the child has to cover, in this layer's px */
+  /** the binding zone around the joint, in this layer's px */
   target: { x: number; y: number; r: number };
-  /** 0..1 of the target that must be painted */
+  /**
+   * The tool's sprites (handle + stone) in this layer's px. Paint only sticks
+   * within `reach` px of them, so the binding hugs the tool.
+   */
+  sprites: MaskSprite[];
+  reach?: number;
+  /** 0..1 of the paintable area that must be covered */
   threshold?: number;
   enabled: boolean;
   onProgress?: (p: number) => void;
-  /** called once with a PNG of the strokes when the target is covered */
+  /** called once with a PNG of the strokes when enough is covered */
   onDone: (png: string) => void;
 }
 
 const OUTLINE = 'rgba(38, 26, 18, 0.9)';
-const BRUSH = 30;
+/** brush width in stage px (the dark edge adds a little on each side) */
+const BRUSH = 16;
 
 function shade(color: string, amt: number): string {
   const m = color.match(/\d+/g);
@@ -26,15 +41,19 @@ function shade(color: string, amt: number): string {
 }
 
 /**
- * Finger-paint layer for the binding station. Strokes get a dark ink edge
- * (on a canvas underneath) plus lighter fibre streaks, so they sit with the
- * hand-drawn art. Every finger paints independently.
+ * Finger-paint layer for the binding station.
+ *  - A soft, see-through zigzag shows the motion to make.
+ *  - Strokes get a dark ink edge plus lighter fibre streaks.
+ *  - Paint is clipped to the zone and to `reach` px around the tool sprites.
+ *  - Every finger paints independently.
  */
 export default function PaintLayer({
   width,
   height,
   color,
   target,
+  sprites,
+  reach = 34,
   threshold = 0.45,
   enabled,
   onProgress,
@@ -42,10 +61,80 @@ export default function PaintLayer({
 }: PaintLayerProps) {
   const outlineRef = useRef<HTMLCanvasElement>(null);
   const colorRef = useRef<HTMLCanvasElement>(null);
+  const maskRef = useRef<HTMLCanvasElement | null>(null);
+  const maskCount = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const doneRef = useRef(false);
   const lastCheck = useRef(0);
   const [progress, setProgress] = useState(0);
+  const [maskReady, setMaskReady] = useState(false);
+  const [painting, setPainting] = useState(false);
+
+  /* Build the "where paint may go" mask: sprites grown by `reach`, inside the zone circle. */
+  const spriteSig = sprites.map((s) => `${s.src}@${s.x},${s.y},${s.w},${s.h}`).join('|');
+  useEffect(() => {
+    let alive = true;
+    const mask = document.createElement('canvas');
+    mask.width = width;
+    mask.height = height;
+    const ctx = mask.getContext('2d', { willReadFrequently: true })!;
+
+    Promise.all(
+      sprites.map(
+        (sp) =>
+          new Promise<{ img: HTMLImageElement; sp: MaskSprite } | null>((res) => {
+            const img = new Image();
+            img.onload = () => res({ img, sp });
+            img.onerror = () => res(null);
+            img.src = sp.src;
+          }),
+      ),
+    ).then((loaded) => {
+      if (!alive) return;
+      const ok = loaded.filter(Boolean) as { img: HTMLImageElement; sp: MaskSprite }[];
+      if (ok.length === 0) {
+        // no art yet: allow the whole zone
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // grow each sprite by drawing it shifted in rings around itself
+        for (const { img, sp } of ok) {
+          ctx.drawImage(img, sp.x, sp.y, sp.w, sp.h);
+          for (const ring of [reach / 2, reach]) {
+            for (let a = 0; a < 16; a++) {
+              const ang = (a / 16) * Math.PI * 2;
+              ctx.drawImage(img, sp.x + Math.cos(ang) * ring, sp.y + Math.sin(ang) * ring, sp.w, sp.h);
+            }
+          }
+        }
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.beginPath();
+        ctx.arc(target.x, target.y, target.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      // how many pixels can be painted (for progress)
+      const x0 = Math.max(0, Math.floor(target.x - target.r));
+      const y0 = Math.max(0, Math.floor(target.y - target.r));
+      const sw = Math.min(width - x0, Math.ceil(target.r * 2));
+      const sh = Math.min(height - y0, Math.ceil(target.r * 2));
+      const d = ctx.getImageData(x0, y0, sw, sh).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 8) if (d[i] > 128) n++;
+      maskCount.current = Math.max(1, n);
+      maskRef.current = mask;
+      setMaskReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spriteSig, width, height, target.x, target.y, target.r, reach]);
 
   const toLocal = (e: React.PointerEvent) => {
     const rect = colorRef.current!.getBoundingClientRect();
@@ -53,6 +142,13 @@ export default function PaintLayer({
       x: ((e.clientX - rect.left) / rect.width) * width,
       y: ((e.clientY - rect.top) / rect.height) * height,
     };
+  };
+
+  const clipToMask = (ctx: CanvasRenderingContext2D) => {
+    if (!maskRef.current) return;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(maskRef.current, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
   };
 
   const segment = useCallback(
@@ -65,7 +161,7 @@ export default function PaintLayer({
         ctx.lineJoin = 'round';
       }
       o.strokeStyle = OUTLINE;
-      o.lineWidth = BRUSH + 8;
+      o.lineWidth = BRUSH + 6;
       o.beginPath();
       o.moveTo(a.x, a.y);
       o.lineTo(b.x, b.y);
@@ -85,8 +181,8 @@ export default function PaintLayer({
       const nx = -dy / len;
       const ny = dx / len;
       [
-        { off: -7, col: shade(color, 35), w: 4 },
-        { off: 6, col: shade(color, -30), w: 3 },
+        { off: -4, col: shade(color, 35), w: 3 },
+        { off: 4, col: shade(color, -30), w: 2 },
       ].forEach(({ off, col, w }) => {
         c.strokeStyle = col;
         c.lineWidth = w;
@@ -95,29 +191,24 @@ export default function PaintLayer({
         c.lineTo(b.x + nx * off, b.y + ny * off);
         c.stroke();
       });
+
+      clipToMask(o);
+      clipToMask(c);
     },
     [color],
   );
 
   const measure = useCallback(() => {
     const c = colorRef.current?.getContext('2d', { willReadFrequently: true });
-    if (!c || doneRef.current) return;
+    if (!c || doneRef.current || !maskRef.current) return;
     const x0 = Math.max(0, Math.floor(target.x - target.r));
     const y0 = Math.max(0, Math.floor(target.y - target.r));
-    const size = Math.ceil(target.r * 2);
-    const data = c.getImageData(x0, y0, size, size).data;
-    let inside = 0;
+    const sw = Math.min(width - x0, Math.ceil(target.r * 2));
+    const sh = Math.min(height - y0, Math.ceil(target.r * 2));
+    const d = c.getImageData(x0, y0, sw, sh).data;
     let painted = 0;
-    for (let yy = 0; yy < size; yy += 2) {
-      for (let xx = 0; xx < size; xx += 2) {
-        const dx = x0 + xx - target.x;
-        const dy = y0 + yy - target.y;
-        if (dx * dx + dy * dy > target.r * target.r) continue;
-        inside++;
-        if (data[(yy * size + xx) * 4 + 3] > 0) painted++;
-      }
-    }
-    const p = inside ? Math.min(1, painted / inside / threshold) : 0;
+    for (let i = 3; i < d.length; i += 8) if (d[i] > 128) painted++;
+    const p = Math.min(1, painted / maskCount.current / threshold);
     setProgress(p);
     onProgress?.(p);
     if (p >= 1) {
@@ -136,16 +227,19 @@ export default function PaintLayer({
     if (!enabled) pointers.current.clear();
   }, [enabled]);
 
+  const active = enabled && maskReady && !doneRef.current;
+
   const down = (e: React.PointerEvent) => {
-    if (!enabled || doneRef.current) return;
+    if (!active) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = toLocal(e);
     pointers.current.set(e.pointerId, p);
     segment(p, { x: p.x + 0.1, y: p.y + 0.1 });
+    setPainting(true);
   };
   const move = (e: React.PointerEvent) => {
     const prev = pointers.current.get(e.pointerId);
-    if (!prev || !enabled || doneRef.current) return;
+    if (!prev || !active) return;
     const p = toLocal(e);
     segment(prev, p);
     pointers.current.set(e.pointerId, p);
@@ -157,9 +251,23 @@ export default function PaintLayer({
   };
   const up = (e: React.PointerEvent) => {
     if (pointers.current.delete(e.pointerId)) measure();
+    if (pointers.current.size === 0) setPainting(false);
   };
 
-  const ring = 2 * Math.PI * (target.r + 14);
+  /* The zigzag to trace: back and forth across the joint. */
+  const zigzag = useMemo(() => {
+    const { x, y, r } = target;
+    const pts: string[] = [];
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const px = x - r * 0.62 + (i / (n - 1)) * r * 1.24;
+      const py = y + (i % 2 === 0 ? -1 : 1) * r * 0.5;
+      pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    }
+    return pts;
+  }, [target]);
+  const zigPath = `M${zigzag.join(' L')}`;
+  const ring = 2 * Math.PI * (target.r + 12);
 
   return (
     <div className="absolute inset-0">
@@ -169,7 +277,7 @@ export default function PaintLayer({
         width={width}
         height={height}
         className="absolute inset-0 w-full h-full touch-none"
-        style={{ cursor: enabled ? 'crosshair' : 'default' }}
+        style={{ cursor: active ? 'crosshair' : 'default' }}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -177,21 +285,31 @@ export default function PaintLayer({
       />
       {enabled && progress < 1 && (
         <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox={`0 0 ${width} ${height}`}>
+          {/* soft zone */}
+          <circle cx={target.x} cy={target.y} r={target.r} fill="rgba(255,255,255,0.07)" stroke="rgba(134,239,172,0.55)" strokeWidth={4} strokeDasharray="14 12" />
+          {/* see-through zigzag guide — fades while the child is painting */}
+          <g style={{ opacity: painting ? 0.3 : 0.85, transition: 'opacity 0.4s' }}>
+            <path d={zigPath} fill="none" stroke="#ffffff" strokeOpacity={0.5} strokeWidth={BRUSH + 10} strokeLinecap="round" strokeLinejoin="round" />
+            <path
+              d={zigPath}
+              fill="none"
+              stroke="#fef08a"
+              strokeWidth={6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="4 22"
+              className="anim-zigzag-march"
+            />
+            {/* a glowing "finger" tracing the zigzag */}
+            <circle r={18} fill="rgba(255,255,255,0.85)" stroke="#16a34a" strokeWidth={5}>
+              <animateMotion dur="2.4s" repeatCount="indefinite" path={zigPath} keyPoints="0;1;0" keyTimes="0;0.5;1" calcMode="linear" />
+            </circle>
+          </g>
+          {/* progress ring */}
           <circle
             cx={target.x}
             cy={target.y}
-            r={target.r}
-            fill="rgba(255,255,255,0.08)"
-            stroke="#86efac"
-            strokeWidth={6}
-            strokeDasharray="18 14"
-            className="anim-dash-spin"
-            style={{ transformOrigin: `${target.x}px ${target.y}px` }}
-          />
-          <circle
-            cx={target.x}
-            cy={target.y}
-            r={target.r + 14}
+            r={target.r + 12}
             fill="none"
             stroke="#4ade80"
             strokeWidth={10}

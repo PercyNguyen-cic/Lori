@@ -34,6 +34,9 @@ export interface AssemblyLayout {
   bitKeys: string[];
   /** clip applied to the stone when only its raw art exists */
   bitClip?: string;
+  /** the images actually used (null = placeholder) */
+  handleAsset: LoadedAsset | null;
+  bitAsset: LoadedAsset | null;
 }
 
 /**
@@ -77,6 +80,8 @@ function layoutFor(
   const ax = attach.x * w;
   const ay = attach.y * h;
   return {
+    handleAsset: handle,
+    bitAsset: bit,
     ready,
     w,
     h,
@@ -88,7 +93,7 @@ function layoutFor(
 }
 
 /** Fraction of the handle size the paint/overlay area extends past each edge. */
-export const OVERLAY_PAD = 0.35;
+export const OVERLAY_PAD = 0.6;
 
 interface AssemblyProps {
   layout: AssemblyLayout;

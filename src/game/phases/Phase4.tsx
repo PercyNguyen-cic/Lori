@@ -144,7 +144,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
           pose="celebrate"
           message={`Amazing work, time-traveler! You built your very own ${tool.shortName}!`}
           x={RIGHT + 40}
-          y={430}
+          y={330}
           size={440}
           bubble="above"
           bigFly

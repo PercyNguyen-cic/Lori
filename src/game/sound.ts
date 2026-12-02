@@ -73,6 +73,10 @@ function noiseBurst(duration: number, gain = 0.2, filterFreq = 2000): void {
 }
 
 export const Sound = {
+  /** clock tick for the time-travel loading screen; `pitch` 0..1 rises as it speeds up */
+  tick(pitch = 0) {
+    tone({ freq: 1400 + pitch * 900, duration: 0.012, type: 'square', gain: 0.05, release: 0.03 });
+  },
   unlock() {
     getCtx();
   },

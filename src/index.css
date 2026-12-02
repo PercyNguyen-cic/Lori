@@ -198,3 +198,69 @@ body,
   50% { opacity: 0.7; }
 }
 .anim-ghost-pulse { animation: ghost-pulse 1.6s ease-in-out infinite; }
+
+/* Speech bubble: springy bounce every time Lori says something new */
+@keyframes bubble-bounce {
+  0% { transform: scale(0.55) rotate(-4deg); opacity: 0; }
+  45% { transform: scale(1.12) rotate(1.5deg); opacity: 1; }
+  65% { transform: scale(0.94) rotate(-1deg); }
+  82% { transform: scale(1.04) rotate(0.5deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.anim-bubble-bounce { animation: bubble-bounce 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+
+/* Lori hops when she starts talking */
+@keyframes lori-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(6px) scale(1.06, 0.92); }
+  55% { transform: translateY(-34px) scale(0.95, 1.06); }
+  80% { transform: translateY(3px) scale(1.03, 0.97); }
+}
+.anim-lori-hop { animation: lori-hop 0.6s ease-out both; }
+
+/* marching dots along the zig-zag paint guide */
+@keyframes zigzag-march {
+  to { stroke-dashoffset: -52; }
+}
+.anim-zigzag-march { animation: zigzag-march 0.9s linear infinite; }
+
+/* ── Time-travel clock loading screen ── */
+@keyframes warp-tunnel { to { transform: rotate(360deg); } }
+.anim-warp-tunnel { animation: warp-tunnel 2.2s linear infinite; }
+
+@keyframes warp-streak {
+  0% { transform: translateX(-500px) scaleX(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateX(700px) scaleX(1.4); opacity: 0; }
+}
+.anim-warp-streak { animation: warp-streak 0.7s linear infinite; }
+
+
+/* the clock flashes as time races by */
+@keyframes clock-flash {
+  0%, 100% { filter: brightness(1) saturate(1); transform: scale(1); }
+  20% { filter: brightness(1.7) saturate(1.4); transform: scale(1.035); }
+  40% { filter: brightness(0.95); transform: scale(0.99); }
+  60% { filter: brightness(1.5) saturate(1.3); transform: scale(1.025); }
+  80% { filter: brightness(1); transform: scale(1); }
+}
+.anim-clock-flash { animation: clock-flash 0.55s steps(1, end) infinite; }
+
+@keyframes clock-glow {
+  0%, 100% { opacity: 0.5; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+.anim-clock-glow { animation: clock-glow 0.3s ease-in-out infinite; }
+
+@keyframes clock-wobble {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.anim-clock-wobble { animation: clock-wobble 0.18s ease-in-out infinite; }
+
+/* glow pulsing around the play button painted into the title art */
+@keyframes art-button-glow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(255,255,255,0.35), 0 0 30px 6px rgba(110,231,183,0.45); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(255,255,255,0.7), 0 0 70px 22px rgba(110,231,183,0.85); transform: scale(1.03); }
+}
+.anim-art-button-glow { animation: art-button-glow 1.6s ease-in-out infinite; }

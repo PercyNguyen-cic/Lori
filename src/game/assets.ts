@@ -32,8 +32,8 @@ export function probeAsset(key: string): Promise<LoadedAsset | null> {
 }
 
 /** Warm the cache for every asset so later scenes appear instantly. */
-export function preloadAllAssets(): void {
-  Object.keys(ASSET_MANIFEST).forEach((k) => void probeAsset(k));
+export function preloadAllAssets(): Promise<void> {
+  return Promise.all(Object.keys(ASSET_MANIFEST).map((k) => probeAsset(k))).then(() => undefined);
 }
 
 function resolveSync(keys: string[]): { done: boolean; asset: LoadedAsset | null } {

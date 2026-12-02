@@ -6,9 +6,6 @@ import '@fontsource/baloo-2/600.css';
 import '@fontsource/baloo-2/700.css';
 import '@fontsource/baloo-2/800.css';
 import './index.css';
-import { preloadAllAssets } from './game/assets';
-
-preloadAllAssets();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

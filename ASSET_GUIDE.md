@@ -6,6 +6,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 - **Have** = the file is already in the project.
 - Stones/bits have a `_raw` file (as found in the forest) and an optional `_shaped` file (after kids chip it at Station 1). Until the `_shaped` file exists, the raw stone is shown with its corners chipped off.
 - **Historical photos** (left screen of the museum): `public/assets/history/<tool>_history_1..3.jpg`, ideally 4:3 (e.g. 1120×840). Write each caption + photo credit in `HISTORY_PHOTOS` in `src/game/toolData.ts`. Only use photos that are public domain or that you have permission to show.
+- **Title screen**: the Play button is the one painted into `bg_attract.png`. If you move it in the art, update `PLAY_BUTTON` in `src/game/phases/LoadingScreen.tsx`.
 - **Music**: put a looping track at `public/assets/audio/music.mp3` and it plays instead of the built-in tune. Volume is `MUSIC_VOLUME` in `src/game/sound.ts`.
 - `<tool>_final.png` is optional. Until it exists, the museum pedestal shows the kid's own build (handle + bit + their painted binding).
 - `portal.png`: draw it as a flat, front-facing circle — the game spins it and squashes it into an ellipse so it looks like a hole seen from slightly above.

@@ -1,4 +1,5 @@
-export type Phase = 'loading' | 'greeting' | 'select' | 'forage' | 'assemble' | 'reveal';
+/** boot = first load (clock screen), loading = title screen, warp = clock transition after Play */
+export type Phase = 'boot' | 'loading' | 'warp' | 'greeting' | 'select' | 'forage' | 'assemble' | 'reveal';
 
 export type MaterialCategory = 'wood' | 'stone' | 'bone' | 'cordage';
 
@@ -24,6 +25,8 @@ export interface MaterialVariant {
   attach?: { x: number; y: number };
   /** Lashings only: overrides the paint colour sampled from the sprite. */
   paintColor?: string;
+  /** What Lori tells the child about this material when they pick it. */
+  loriSays?: string;
 }
 
 export interface MaterialSpec {
@@ -37,6 +40,8 @@ export interface MaterialSpec {
   forageY: number;
   /** station 1 = raw/shaping, station 2 = head/tip attachment, station 3 = binding */
   station: 1 | 2 | 3;
+  /** short name used in "Pick ONE ___" prompts, e.g. "handle" */
+  noun: string;
 }
 
 export interface ToolSpec {
@@ -66,6 +71,7 @@ export interface ResolvedMaterial {
   station: 1 | 2 | 3;
   attach?: { x: number; y: number };
   paintColor?: string;
+  loriSays?: string;
 }
 
 export interface ResolvedTool {

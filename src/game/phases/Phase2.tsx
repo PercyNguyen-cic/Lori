@@ -51,8 +51,8 @@ const slotCenter = (i: number) => ({
   y: BAG_Y + BAG_PAD_Y + SLOT_H / 2 - 10,
 });
 
-/** Lori hovers at the top of whichever screen the child last used. */
-const loriSpot = (screen: number) => ({ x: SCREEN_WIDTH * screen + SCREEN_WIDTH / 2 - 400, y: 12 });
+/** Lori sits at the top-left of the screen the child should be looking at. */
+const loriSpot = (screen: number) => ({ x: SCREEN_WIDTH * screen + 30, y: 150 });
 const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WIDTH)));
 
 /** Fit a sprite box inside the bag slot's picture area, keeping its shape. */
@@ -81,6 +81,8 @@ export function Forage({ tool, onComplete }: ForageProps) {
   const [confirm, setConfirm] = useState<'ask' | 'swapping'>('ask');
   const [leaving, setLeaving] = useState(false);
   const [lastAction, setLastAction] = useState<'pick' | 'return'>('pick');
+  /** the piece just picked, so Lori can talk about it */
+  const [lastPick, setLastPick] = useState<MaterialVariant | null>(null);
   const timers = useRef<number[]>([]);
   const flightId = useRef(0);
 
@@ -164,6 +166,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
     setBurst({ x: opt.box.x + opt.box.w / 2, y: opt.box.y + opt.box.h / 2, id: Date.now() });
     setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
     setLastAction('pick');
+    setLastPick(opt.variant);
   }
 
   function tapReturn(materialId: string) {
@@ -174,6 +177,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
     putBack(opt);
     setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
     setLastAction('return');
+    setLastPick(null);
   }
 
   const count = Object.keys(chosen).length;
@@ -197,24 +201,36 @@ export function Forage({ tool, onComplete }: ForageProps) {
     );
   }
 
-  const loriMessage = leaving
-    ? 'Into my time portal! Off to the workshop!'
-    : full
-      ? confirm === 'ask'
-        ? 'Do you like your pieces? Let’s build, or swap one!'
-        : 'Tap a piece in your bag, or tap the other choice, to swap it!'
-      : count === 0
-        ? lastAction === 'return'
-          ? 'Pick a new piece!'
-          : `Find 3 materials for the ${tool.shortName}! Look across all 3 screens!`
-        : lastAction === 'return'
-          ? 'Put back! Now pick the other one!'
-          : count === 1
-            ? 'Great pick! Find 2 more!'
-            : count === 2
-              ? 'Almost there! Just 1 more to find!'
-              : 'Nice! Into the bag it goes!';
-  const spot = loriSpot(loriScreen);
+  /* Which screen to look at: the next material still to pick, one at a time. */
+  const activeIdx = tool.materials.findIndex((m) => !chosen[m.id]);
+  const matScreen = tool.materials.map((m) =>
+    screenOf(options.filter((o) => o.materialId === m.id).reduce((a, o) => a + o.box.x + o.box.w / 2, 0) / 2),
+  );
+  const focusAll = full || activeIdx < 0 || leaving;
+  const lit = (screen: number) => focusAll || matScreen[activeIdx] === screen;
+  const activeMat = activeIdx >= 0 ? tool.materials[activeIdx] : null;
+  const pickPrompt = activeMat ? `Now pick ONE ${activeMat.noun}. Choose one of the two!` : '';
+
+  const loriMessage: string[] = leaving
+    ? ['Into my time portal! Off to the workshop!']
+    : [
+        ...(lastPick ? [`${lastPick.label}! ${lastPick.loriSays ?? 'Great choice!'}`] : []),
+        ...(full
+          ? [
+              confirm === 'ask'
+                ? 'Do you like your pieces? Swap one, or let’s build!'
+                : 'Tap a piece in your bag, or the other choice, to swap it!',
+            ]
+          : count === 0 && lastAction === 'pick'
+            ? [`Let’s build a ${tool.shortName}! We need 3 pieces.`, `First, pick ONE ${activeMat?.noun}. Choose one of the two!`]
+            : lastAction === 'return'
+              ? ['Put back!', pickPrompt]
+              : activeMat
+                ? [pickPrompt]
+                : []),
+      ];
+  const loriScreenNow = focusAll ? loriScreen : matScreen[activeIdx];
+  const spot = loriSpot(loriScreenNow);
 
   return (
     <div className="absolute inset-0 anim-wipe-in select-none">
@@ -236,11 +252,52 @@ export function Forage({ tool, onComplete }: ForageProps) {
             hidden={Boolean(hidden)}
             ghost={isThis && Boolean(landed[opt.materialId])}
             swapTarget={swapTarget}
-            disabled={leaving}
+            disabled={leaving || !lit(screenOf(opt.box.x + opt.box.w / 2)) || (!full && !isThis && opt.matIndex !== activeIdx)}
             onTap={() => (isThis ? tapReturn(opt.materialId) : tapItem(opt))}
           />
         );
       })}
+
+      {/* Dim the screens the child doesn't need right now */}
+      {[0, 1, 2].map((sc) => (
+        <div
+          key={sc}
+          className="absolute pointer-events-none"
+          style={{
+            left: SCREEN_WIDTH * sc,
+            top: 0,
+            width: SCREEN_WIDTH,
+            height: STAGE_HEIGHT,
+            zIndex: 15,
+            background: 'rgba(10, 8, 20, 0.62)',
+            opacity: lit(sc) ? 0 : 1,
+            transition: 'opacity 0.7s ease',
+          }}
+        />
+      ))}
+
+      {/* What to do on this screen */}
+      {activeMat && !full && !leaving && (
+        <div
+          key={activeMat.id}
+          className="absolute anim-bubble-bounce flex flex-col items-center text-center rounded-[2rem] px-10 py-3"
+          style={{
+            left: SCREEN_WIDTH * matScreen[activeIdx] + SCREEN_WIDTH / 2 - 330,
+            top: 18,
+            width: 660,
+            zIndex: 30,
+            background: 'rgba(22, 101, 52, 0.92)',
+            border: '5px solid #3b2a1e',
+            boxShadow: '6px 8px 0 rgba(59,42,30,0.35)',
+          }}
+        >
+          <span className="text-2xl font-extrabold tracking-widest text-green-200">
+            STEP {activeIdx + 1} OF {tool.materials.length}
+          </span>
+          <span className="text-5xl font-extrabold text-white leading-tight">Pick ONE {activeMat.noun}</span>
+          <span className="text-2xl font-bold text-amber-200">Choose 1 of these 2</span>
+        </div>
+      )}
 
       {burst && <Sparkles key={burst.id} x={burst.x} y={burst.y} count={16} />}
 
@@ -296,7 +353,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
               <>
                 <span className="text-white/50 text-5xl font-bold">?</span>
                 <span className="text-sm font-bold text-amber-200/80 mt-1 uppercase tracking-wider">
-                  {i + 1}: {mat.category}
+                  {i + 1}: {mat.noun}
                 </span>
               </>
             )}
@@ -310,34 +367,35 @@ export function Forage({ tool, onComplete }: ForageProps) {
 
       <Lori pose={full ? 'wave' : 'talk'} message={loriMessage} x={spot.x} y={spot.y} size={LORI_SIZE} bubble="right" />
 
-      {/* Lori's question, right under her so it's on the screen the kid is at */}
+      {/* Lori's question, under her so it's on the screen the kid is at.
+          The confirm button is on the right, the other choice on the left. */}
       {full && !leaving && (
         <div
-          className="absolute flex gap-6 anim-speech-pop"
+          className="absolute flex items-center gap-6 anim-bubble-bounce"
           style={{
-            left: spot.x + 20,
-            top: 300,
+            left: spot.x + 30,
+            top: 450,
             zIndex: 41,
             transition: 'left 1.3s cubic-bezier(0.45, 0, 0.25, 1)',
           }}
         >
           <button
+            onPointerDown={() => {
+              if (confirm !== 'ask') return;
+              Sound.pop();
+              setConfirm('swapping');
+            }}
+            className="rounded-full bg-gradient-to-r from-sky-400 to-blue-500 px-8 py-5 text-3xl font-extrabold text-white shadow-2xl border-4 border-white/70"
+            style={{ visibility: confirm === 'ask' ? 'visible' : 'hidden' }}
+          >
+            Swap a piece
+          </button>
+          <button
             onPointerDown={letsBuild}
             className="anim-play-pulse rounded-full bg-gradient-to-r from-green-400 to-emerald-500 px-10 py-5 text-4xl font-extrabold text-white shadow-2xl border-4 border-white/70"
           >
-            Let’s build!
+            Let’s build! ➜
           </button>
-          {confirm === 'ask' && (
-            <button
-              onPointerDown={() => {
-                Sound.pop();
-                setConfirm('swapping');
-              }}
-              className="rounded-full bg-gradient-to-r from-sky-400 to-blue-500 px-8 py-5 text-3xl font-extrabold text-white shadow-2xl border-4 border-white/70"
-            >
-              Swap a piece
-            </button>
-          )}
         </div>
       )}
     </div>

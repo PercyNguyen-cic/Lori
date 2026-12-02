@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import ClockWarp from '@/components/ClockWarp';
+import { preloadAllAssets } from '@/game/assets';
 import IdleReset from '@/components/IdleReset';
 import Stage from '@/components/Stage';
 import { LoadingScreen } from '@/game/phases/LoadingScreen';
@@ -9,8 +11,19 @@ import { Reveal } from '@/game/phases/Phase4';
 import { Sound, Music } from '@/game/sound';
 import type { Phase, ToolSpec, ResolvedTool } from '@/game/types';
 
+/** shortest time the loading clock shows on first load */
+const BOOT_MIN_MS = 1800;
+/** length of the time-travel clock after pressing Play */
+const WARP_MS = 2300;
+
 export default function App() {
-  const [phase, setPhase] = useState<Phase>('loading');
+  const [phase, setPhase] = useState<Phase>('boot');
+
+  /* Boot: show the clock while the art loads (at least BOOT_MIN_MS) */
+  useEffect(() => {
+    const minWait = new Promise((r) => setTimeout(r, BOOT_MIN_MS));
+    Promise.all([preloadAllAssets(), minWait]).then(() => setPhase('loading'));
+  }, []);
   const [selectedTool, setSelectedTool] = useState<ToolSpec | null>(null);
   const [resolvedTool, setResolvedTool] = useState<ResolvedTool | null>(null);
   const [paintPng, setPaintPng] = useState<string | null>(null);
@@ -19,7 +32,8 @@ export default function App() {
   const handleLoadingStart = useCallback(() => {
     Sound.unlock();
     Music.start();
-    setPhase('greeting');
+    setPhase('warp');
+    setTimeout(() => setPhase('greeting'), WARP_MS);
   }, []);
 
   /* Greeting → Select */
@@ -63,7 +77,9 @@ export default function App() {
 
   return (
     <Stage>
+      {phase === 'boot' && <ClockWarp label="Loading" />}
       {phase === 'loading' && <LoadingScreen onStart={handleLoadingStart} />}
+      {phase === 'warp' && <ClockWarp label="Time travelling" ticking />}
       {phase === 'greeting' && <Greeting onComplete={handleGreetingComplete} />}
       {phase === 'select' && <Select onSelect={handleSelect} />}
       {phase === 'forage' && selectedTool && (
@@ -80,7 +96,8 @@ export default function App() {
           onAllDone={handleAllDone}
         />
       )}
-      {phase !== 'loading' && <IdleReset key={phase} onReset={handleAllDone} />}
+      {/* the museum screen has its own 2-minute timer */}
+      {!['boot', 'loading', 'warp', 'reveal'].includes(phase) && <IdleReset key={phase} onReset={handleAllDone} />}
     </Stage>
   );
 }

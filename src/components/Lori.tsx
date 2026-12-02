@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AssetImage from './AssetImage';
 import { Sound } from '@/game/sound';
 
 interface LoriProps {
   pose: 'drop' | 'wave' | 'talk' | 'celebrate';
-  message?: string;
+  /**
+   * What Lori says. Long text is split into short pages that take turns;
+   * pass an array to choose the pages yourself (each is still split if long).
+   */
+  message?: string | string[];
   /** stage coordinates of Lori's box (top-left) */
   x?: number;
   y?: number;
@@ -20,6 +24,52 @@ interface LoriProps {
 
 /** How long Lori takes to fly between spots (ms). */
 export const LORI_FLIGHT_MS = 1300;
+/** Longest page before it's split in two (characters). */
+const PAGE_CHARS = 80;
+
+/** Split text into short pages at sentence breaks (or commas / spaces if needed). */
+export function splitMessage(text: string, max = PAGE_CHARS): string[] {
+  const sentences = text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g)?.map((t) => t.trim()) ?? [text];
+  const pieces: string[] = [];
+  for (const s of sentences) {
+    if (s.length <= max * 1.25) {
+      pieces.push(s);
+      continue;
+    }
+    // too long: break at the comma or space nearest the middle
+    const mid = s.length / 2;
+    let cut = -1;
+    for (const sep of [', ', ' — ', ' ']) {
+      let best = -1;
+      let i = s.indexOf(sep);
+      while (i !== -1) {
+        if (best === -1 || Math.abs(i - mid) < Math.abs(best - mid)) best = i;
+        i = s.indexOf(sep, i + 1);
+      }
+      if (best !== -1 && Math.abs(best - mid) < s.length * 0.3) {
+        cut = best + sep.length - (sep === ' ' ? 1 : 0);
+        break;
+      }
+    }
+    if (cut === -1) pieces.push(s);
+    else {
+      const first = s.slice(0, cut).trim();
+      pieces.push(first.endsWith(',') ? first : `${first}…`, s.slice(cut).trim());
+    }
+  }
+  // join neighbouring short pieces
+  const pages: string[] = [];
+  for (const p of pieces) {
+    const last = pages[pages.length - 1];
+    if (last && last.length + p.length + 1 <= max) pages[pages.length - 1] = `${last} ${p}`;
+    else pages.push(p);
+  }
+  return pages;
+}
+
+const pageMs = (t: string) => Math.max(3200, 1300 + t.length * 60);
+
+const INK = '#3b2a1e';
 
 /**
  * Lori, the time-traveling beetle mascot. She hovers in a gentle figure-8
@@ -36,17 +86,36 @@ export default function Lori({
   chimeOnChange = true,
   bigFly = false,
 }: LoriProps) {
-  const [shownMessage, setShownMessage] = useState(message);
+  const sig = Array.isArray(message) ? message.join('\u0000') : (message ?? '');
+  const pages = useMemo(
+    () => (Array.isArray(message) ? message : message ? [message] : []).flatMap((m) => splitMessage(m)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sig],
+  );
+  const [page, setPage] = useState(0);
+  const [bounceId, setBounceId] = useState(0);
   const [lean, setLean] = useState(0);
   const prevX = useRef(x);
+  const firstSig = useRef(sig);
 
+  // New message: restart at page 1, bounce, chime.
   useEffect(() => {
-    if (message !== shownMessage) {
-      setShownMessage(message);
-      if (chimeOnChange && message) Sound.prompt();
-    }
+    setPage(0);
+    setBounceId((b) => b + 1);
+    if (chimeOnChange && sig && sig !== firstSig.current) Sound.prompt();
+    firstSig.current = '';
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [message]);
+  }, [sig]);
+
+  // Several pages: take turns, bouncing on each new page.
+  useEffect(() => {
+    if (pages.length < 2) return;
+    const t = setTimeout(() => {
+      setPage((p) => (p + 1) % pages.length);
+      setBounceId((b) => b + 1);
+    }, pageMs(pages[page] ?? ''));
+    return () => clearTimeout(t);
+  }, [page, pages]);
 
   // Lean into the flight, then straighten up on arrival.
   useEffect(() => {
@@ -70,7 +139,9 @@ export default function Lori({
 
   const flyAnim = pose === 'drop' ? 'anim-drop-in' : bigFly ? 'anim-lori-fly-big' : 'anim-lori-fly';
   const compact = size < 400;
+  const text = pages[Math.min(page, pages.length - 1)];
   const flex = bubble === 'above' ? 'flex-col items-start' : 'flex-row items-center';
+  const width = compact ? 600 : 660;
 
   return (
     <div
@@ -81,32 +152,55 @@ export default function Lori({
         transition: `left ${LORI_FLIGHT_MS}ms cubic-bezier(0.45, 0, 0.25, 1), top ${LORI_FLIGHT_MS}ms cubic-bezier(0.45, 0, 0.25, 1)`,
       }}
     >
-      {/* Speech bubble — stays steady so kids can read it */}
-      {shownMessage && (
+      {text && (
         <div
-          key={shownMessage}
-          className={`anim-speech-pop relative rounded-3xl bg-yellow-50 border-4 border-yellow-300 shadow-2xl ${
-            compact ? 'px-5 py-3' : 'px-6 py-4'
-          } ${bubble === 'above' ? 'mb-3 ml-12' : bubble === 'right' ? 'ml-2' : 'mr-2'}`}
-          style={{ width: 520, minHeight: compact ? 0 : 80 }}
+          key={bounceId}
+          className={`anim-bubble-bounce relative ${bubble === 'above' ? 'mb-6 ml-10' : bubble === 'right' ? 'ml-4' : 'mr-4'}`}
+          style={{ width, transformOrigin: bubble === 'right' ? 'left center' : bubble === 'left' ? 'right center' : 'bottom left' }}
         >
-          <p className={`${compact ? 'text-[1.7rem]' : 'text-2xl'} font-bold text-slate-800 leading-snug`}>
-            {shownMessage}
-          </p>
+          {/* name tag */}
           <div
-            className="absolute w-0 h-0"
-            style={
-              bubble === 'above'
-                ? { bottom: -20, left: 32, borderLeft: '16px solid transparent', borderTop: '20px solid #fde047' }
-                : bubble === 'right'
-                  ? { left: -22, top: '50%', marginTop: -14, borderTop: '14px solid transparent', borderBottom: '14px solid transparent', borderRight: '20px solid #fde047' }
-                  : { right: -22, top: '50%', marginTop: -14, borderTop: '14px solid transparent', borderBottom: '14px solid transparent', borderLeft: '20px solid #fde047' }
-            }
-          />
+            className="absolute -top-5 left-6 rounded-full px-4 py-0.5 text-xl font-extrabold text-white z-10"
+            style={{ background: '#16a34a', border: `4px solid ${INK}` }}
+          >
+            Lori
+          </div>
+          <div
+            className="relative px-8 pt-6 pb-5"
+            style={{
+              background: '#fffaf0',
+              border: `5px solid ${INK}`,
+              borderRadius: '30px 38px 32px 26px / 34px 28px 36px 30px',
+              boxShadow: `7px 9px 0 rgba(59, 42, 30, 0.35)`,
+            }}
+          >
+            <p
+              className="font-bold leading-snug"
+              style={{ color: INK, fontSize: compact ? '2.3rem' : '2.8rem' }}
+            >
+              {text}
+            </p>
+            {pages.length > 1 && (
+              <div className="flex gap-2 justify-end mt-2">
+                {pages.map((_, i) => (
+                  <span
+                    key={i}
+                    className="rounded-full transition-all"
+                    style={{
+                      width: i === page ? 28 : 12,
+                      height: 12,
+                      background: i === page ? '#16a34a' : 'rgba(59,42,30,0.25)',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+          <BubbleTail side={bubble} />
         </div>
       )}
 
-      {/* Lori sprite — floating, leaning while she flies */}
+      {/* Lori sprite — floating, hopping when she speaks, leaning while she flies */}
       <div
         className="shrink-0"
         style={{
@@ -117,15 +211,43 @@ export default function Lori({
           order: bubble === 'right' ? -1 : undefined,
         }}
       >
-        <div className={`${flyAnim} w-full h-full`}>
-          <AssetImage
-            assetKey={assetKey}
-            fallbackKey="lori_talk"
-            className="w-full h-full object-contain"
-            showLabel={false}
-          />
+        <div key={sig} className="anim-lori-hop w-full h-full">
+          <div className={`${flyAnim} w-full h-full`}>
+            <AssetImage
+              assetKey={assetKey}
+              fallbackKey="lori_talk"
+              className="w-full h-full object-contain"
+              showLabel={false}
+            />
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** Inked tail pointing back at Lori. */
+function BubbleTail({ side }: { side: 'above' | 'right' | 'left' }) {
+  const fill = '#fffaf0';
+  if (side === 'above') {
+    return (
+      <svg width="60" height="44" viewBox="0 0 60 44" className="absolute" style={{ left: 40, bottom: -36 }}>
+        <path d="M4 0 L18 40 L44 0" fill={fill} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="0" y="0" width="60" height="6" fill={fill} />
+      </svg>
+    );
+  }
+  const flip = side === 'left';
+  return (
+    <svg
+      width="44"
+      height="60"
+      viewBox="0 0 44 60"
+      className="absolute"
+      style={{ top: '50%', marginTop: -30, [flip ? 'right' : 'left']: -36, transform: flip ? 'scaleX(-1)' : undefined }}
+    >
+      <path d="M44 6 L4 26 L44 46" fill={fill} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+      <rect x="38" y="0" width="6" height="60" fill={fill} />
+    </svg>
   );
 }

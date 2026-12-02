@@ -1,13 +1,13 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import Lori from '@/components/Lori';
 import AssetImage, { CATEGORY_COLORS } from '@/components/AssetImage';
 import Assembly, { useAssemblyLayout, OVERLAY_PAD, CHIP_CLIPS } from '@/components/Assembly';
-import PaintLayer from '@/components/PaintLayer';
+import PaintLayer, { type MaskSprite } from '@/components/PaintLayer';
 import Sparkles from '@/components/Sparkles';
 import Portal from '@/components/Portal';
 import { Sound } from '@/game/sound';
 import { useAsset, useSpriteColor } from '@/game/assets';
-import { TAPS_TO_SHAPE, STAGE_WIDTH } from '@/game/toolData';
+import { TAPS_TO_SHAPE, STAGE_WIDTH, STAGE_HEIGHT, SCREEN_WIDTH } from '@/game/toolData';
 import type { ResolvedTool, PhaseStep } from '@/game/types';
 
 interface AssembleProps {
@@ -29,7 +29,10 @@ const BELT_MS = 1700;
 const LORI_SIZE = 260;
 /** how close (stage px) the stone must be dropped to its spot on the handle */
 const SNAP_DIST = 220;
-const PAINT_RADIUS = 70;
+/** binding zone radius around the joint (stage px) */
+const PAINT_RADIUS = 150;
+/** how far the binding may stray from the tool (stage px) */
+const PAINT_REACH = 34;
 /** portal heights above each station */
 const PORTAL_Y = [300, 260, 170];
 const PORTAL_OPEN_MS = 450;
@@ -227,11 +230,19 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   /* ── Station 3: paint the binding ── */
   const overlayW = Math.round(layout.w * (1 + OVERLAY_PAD * 2));
   const overlayH = Math.round(layout.h * (1 + OVERLAY_PAD * 2));
-  const paintTarget = {
-    x: layout.attach.x + layout.w * OVERLAY_PAD,
-    y: layout.attach.y + layout.h * OVERLAY_PAD,
-    r: PAINT_RADIUS,
-  };
+  const padX = layout.w * OVERLAY_PAD;
+  const padY = layout.h * OVERLAY_PAD;
+  const paintTarget = useMemo(
+    () => ({ x: layout.attach.x + padX, y: layout.attach.y + padY, r: PAINT_RADIUS }),
+    [layout.attach.x, layout.attach.y, padX, padY],
+  );
+  const paintSprites = useMemo<MaskSprite[]>(() => {
+    const out: MaskSprite[] = [];
+    if (layout.handleAsset) out.push({ src: layout.handleAsset.path, x: padX, y: padY, w: layout.w, h: layout.h });
+    if (layout.bitAsset)
+      out.push({ src: layout.bitAsset.path, x: padX + layout.bit.x, y: padY + layout.bit.y, w: layout.bit.w, h: layout.bit.h });
+    return out;
+  }, [layout.handleAsset, layout.bitAsset, layout.w, layout.h, layout.bit.x, layout.bit.y, layout.bit.w, layout.bit.h, padX, padY]);
   const handlePaintDone = useCallback(
     (png: string) => {
       setPaintPng(png);
@@ -261,7 +272,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
             ? 'Perfect fit! Off to the binding station!'
             : bound
               ? 'Beautiful! Your tool is complete!'
-              : `Rub your finger around the circle to wrap the ${mat3.variantLabel}!`;
+              : [`Wrap the ${mat3.variantLabel} around the joint!`, 'Zig-zag your finger back and forth, like the line shows!'];
 
   const strip = useAsset(['conveyor_strip']);
   const stripShift = ((beltOffset % STAGE_WIDTH) + STAGE_WIDTH) % STAGE_WIDTH;
@@ -345,6 +356,8 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
                     height={overlayH}
                     color={paintColor}
                     target={paintTarget}
+                    sprites={paintSprites}
+                    reach={PAINT_REACH}
                     enabled={step === 'bind' && !bound && !moving}
                     onDone={handlePaintDone}
                   />
@@ -452,6 +465,24 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
       )}
 
       <Portal x={portal.x} y={portal.y} open={portal.open} />
+
+      {/* Dim the stations that aren't in use */}
+      {[0, 1, 2].map((sc) => (
+        <div
+          key={sc}
+          className="absolute pointer-events-none"
+          style={{
+            left: SCREEN_WIDTH * sc,
+            top: 0,
+            width: SCREEN_WIDTH,
+            height: STAGE_HEIGHT,
+            zIndex: 30,
+            background: 'rgba(10, 8, 20, 0.62)',
+            opacity: station === sc ? 0 : 1,
+            transition: 'opacity 0.7s ease',
+          }}
+        />
+      ))}
 
       {burst && (
         <Sparkles
