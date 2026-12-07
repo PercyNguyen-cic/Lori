@@ -34,8 +34,8 @@ const SNAP_DIST = 220;
 const PAINT_RADIUS = 150;
 /** how far the binding may stray from the tool (stage px) */
 const PAINT_REACH = 34;
-/** how much of the binding area must be painted to finish (0.18 = 18%) */
-const PAINT_COVERAGE = 0.18;
+/** how much string (stage px of stroke) before the Done button shows */
+const DONE_AFTER_PX = 250;
 /** portal heights above each station */
 const PORTAL_Y = [300, 260, 170];
 const PORTAL_OPEN_MS = 450;
@@ -43,9 +43,6 @@ const PORTAL_CLOSE_MS = 1350;
 
 /** where the chipped stone waits on the belt at Station 2 (left of the handle) */
 const STONE_WAIT_X = STATION_X[1] - 560;
-/** where the binding card sits at Station 3 */
-const BIND_CARD_X = STATION_X[2] - 610;
-const BIND_CARD_TOP = BELT_Y - 470;
 const STONE_FLAKES = ['#9ca3af', '#d1d5db', '#6b7280', '#e5e7eb', '#a8a29e'];
 
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -74,6 +71,8 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
   const [burst, setBurst] = useState<{ x: number; y: number; id: number; flakes?: boolean } | null>(null);
   const [paintPng, setPaintPng] = useState<string | null>(null);
+  const [drawnPx, setDrawnPx] = useState(0);
+  const [finishSignal, setFinishSignal] = useState(0);
   const [chips, setChips] = useState<{ x: number; y: number; angle: number; id: number }[]>([]);
   const [portal, setPortal] = useState<{ x: number; y: number; open: boolean }>({ x: STATION_X[0], y: PORTAL_Y[0], open: false });
   /** which pieces have dropped out of a portal: stone, handle, binding */
@@ -241,7 +240,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
               toolXRef.current = x;
               setToolX(x);
             },
-            () => dropFrom(2, BIND_CARD_X, () => setStep('bind')),
+            () => dropFrom(2, STATION_X[2], () => setStep('bind')),
           ),
         1000,
       );
@@ -294,7 +293,9 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
             ? 'Perfect fit! Off to the binding station!'
             : bound
               ? 'Beautiful! Your tool is complete!'
-              : [`Wrap the ${mat3.variantLabel} around the joint!`, 'Zig-zag your finger back and forth, like the line shows!'];
+              : drawnPx >= DONE_AFTER_PX
+                ? [`Wrap the ${mat3.variantLabel} around the joint!`, 'Draw as much as you like, then tap Done!']
+                : [`Wrap the ${mat3.variantLabel} around the joint!`, 'Draw the string with your finger, any way you like!'];
 
   const strip = useAsset(['conveyor_strip']);
   const stripShift = ((beltOffset % STAGE_WIDTH) + STAGE_WIDTH) % STAGE_WIDTH;
@@ -380,7 +381,8 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
                     target={paintTarget}
                     sprites={paintSprites}
                     reach={PAINT_REACH}
-                    threshold={PAINT_COVERAGE}
+                    onAmount={setDrawnPx}
+                    finishSignal={finishSignal}
                     enabled={step === 'bind' && !bound && !moving}
                     onDone={handlePaintDone}
                   />
@@ -458,33 +460,22 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
         </div>
       )}
 
-      {/* Station 3: the chosen binding shown as the paint source */}
-      {arrived[2] && !bound && (
-        <div
-          className="absolute flex flex-col items-center anim-portal-drop pointer-events-none"
-          style={{
-            left: BIND_CARD_X - 150,
-            top: BIND_CARD_TOP,
-            width: 300,
-            zIndex: 11,
-            ['--drop' as string]: `${BIND_CARD_TOP + 160 - PORTAL_Y[2]}px`,
+      {/* Station 3: Done button once some string is drawn */}
+      {step === 'bind' && !bound && drawnPx >= DONE_AFTER_PX && (
+        <button
+          onPointerDown={() => {
+            Sound.pop();
+            setFinishSignal((n) => n + 1);
           }}
+          className="absolute anim-bubble-bounce"
+          style={{ left: STATION_X[2] + 330, top: BELT_Y - 260, zIndex: 41 }}
         >
-          <div className="rounded-3xl bg-slate-900/70 border-4 border-white/20 p-4 flex flex-col items-center">
-            <div style={{ width: 220, height: 260 }} className="flex items-center justify-center">
-              <AssetImage
-                assetKey={mat3.rawAsset}
-                category={mat3.category}
-                className="max-w-full max-h-full object-contain"
-                style={{ width: '100%', height: '100%' }}
-              />
-            </div>
-            <div className="flex items-center gap-3 mt-2">
-              <div className="w-10 h-10 rounded-full border-4 border-white/70" style={{ background: paintColor }} />
-              <span className="text-2xl font-extrabold text-white">{mat3.variantLabel}</span>
-            </div>
-          </div>
-        </div>
+          <span
+            className="anim-ad-pulse inline-block rounded-full bg-gradient-to-r from-green-400 to-emerald-500 px-14 py-6 text-6xl font-extrabold text-white shadow-2xl border-[6px] border-white/80"
+          >
+            Done ✓
+          </span>
+        </button>
       )}
 
       <Portal x={portal.x} y={portal.y} open={portal.open} />

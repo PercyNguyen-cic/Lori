@@ -111,6 +111,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 |---|---|---|
 | ✅ | `public/assets/tools/adze_card.png` | Adze card (silhouette on the tool select screen) |
 | ✅ | `public/assets/tools/adze_handle_maple_raw.png` | Raw maple handle |
+| ✅ | `public/assets/tools/adze_handle_maple_workshop.png` | Maple handle, mirrored to match stage 2 (conveyor) |
 | ✅ | `public/assets/tools/adze_handle_antler_raw.png` | Raw elk antler handle |
 | ✅ | `public/assets/tools/adze_handle_antler_upright.png` | Elk antler handle, standing upright (conveyor) |
 | ✅ | `public/assets/tools/adze_stone_basalt_raw.png` | Raw basalt chunk |

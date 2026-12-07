@@ -145,7 +145,9 @@ export const TOOLS: ToolSpec[] = [
             forageX: 1275,
             forageY: 688,
             forageBox: { x: 1154, y: 484, w: 243, h: 409 },
-            attach: { x: 0.93, y: 0.3 },
+            // on the conveyor it's mirrored to match the stage 2 art; the stone goes on the top-left arm
+            workshopAsset: 'adze_handle_maple_workshop',
+            attach: { x: 0.08, y: 0.3 },
           },
           {
             id: 'adze_handle_antler',

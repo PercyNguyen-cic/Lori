@@ -74,6 +74,7 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   // ---- Adze ----
   adze_card: { path: '/assets/tools/adze_card.png', label: 'Adze card (silhouette on the tool select screen)' },
   adze_handle_maple_raw: { path: '/assets/tools/adze_handle_maple_raw.png', label: 'Raw maple handle' },
+  adze_handle_maple_workshop: { path: '/assets/tools/adze_handle_maple_workshop.png', label: 'Maple handle, mirrored to match stage 2 (conveyor)' },
   adze_handle_antler_raw: { path: '/assets/tools/adze_handle_antler_raw.png', label: 'Raw elk antler handle' },
   adze_handle_antler_upright: { path: '/assets/tools/adze_handle_antler_upright.png', label: 'Elk antler handle, standing upright (conveyor)' },
   adze_stone_basalt_raw: { path: '/assets/tools/adze_stone_basalt_raw.png', label: 'Raw basalt chunk' },

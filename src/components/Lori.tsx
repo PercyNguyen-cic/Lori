@@ -29,6 +29,8 @@ interface LoriProps {
 
 /** How long Lori takes to fly between spots (ms). */
 export const LORI_FLIGHT_MS = 1700;
+/** the twinkle-and-loop before she flies off (ms) */
+const TAKEOFF_MS = 650;
 /** gentle ease in and out, no sudden starts or stops */
 const FLIGHT_EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
 /** Longest page before it's split in two (characters). */
@@ -102,18 +104,33 @@ export default function Lori({
   );
   const [page, setPage] = useState(0);
   const [bounceId, setBounceId] = useState(0);
+  const [hopId, setHopId] = useState(0);
   const [lean, setLean] = useState(0);
-  const prevX = useRef(x);
+  const shownText = useRef<string | undefined>(undefined);
   const firstSig = useRef(sig);
 
-  // New message: restart at page 1, bounce, chime.
+  /* New message. If the page on screen still says the same thing (e.g. a
+     line was only added after it), keep it as is: no restart, no hop. */
   useEffect(() => {
-    setPage(0);
-    setBounceId((b) => b + 1);
-    if (chimeOnChange && sig && sig !== firstSig.current) Sound.prompt();
+    const isFirst = firstSig.current === sig && shownText.current === undefined;
+    const same = shownText.current !== undefined && pages[page] === shownText.current;
+    if (!same) {
+      const keepAt = shownText.current !== undefined ? pages.indexOf(shownText.current) : -1;
+      setPage(keepAt >= 0 ? keepAt : 0);
+      if (keepAt < 0) {
+        setBounceId((b) => b + 1);
+        setHopId((h) => h + 1);
+        if (chimeOnChange && sig && !isFirst) Sound.prompt();
+      }
+    }
     firstSig.current = '';
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
+
+  const text = pages[Math.min(page, pages.length - 1)];
+  useEffect(() => {
+    shownText.current = text;
+  }, [text]);
 
   // Several pages: tap the bubble to go to the next one.
   const hasMore = page < pages.length - 1;
@@ -144,16 +161,30 @@ export default function Lori({
     setBounceId((b) => b + 1);
   }
 
-  // Lean into the flight, then straighten up on arrival.
+  /* Moving: twinkle and loop on the spot first (so eyes find her), then fly. */
+  const [pos, setPos] = useState({ x, y });
+  const [takeoffId, setTakeoffId] = useState(0);
   useEffect(() => {
-    const dx = x - prevX.current;
-    prevX.current = x;
-    if (Math.abs(dx) < 40) return;
-    setLean(dx > 0 ? 8 : -8);
-    if (Math.abs(dx) > 600) Sound.whoosh();
-    const t = setTimeout(() => setLean(0), LORI_FLIGHT_MS * 0.6);
-    return () => clearTimeout(t);
-  }, [x]);
+    const dx = x - pos.x;
+    const dy = y - pos.y;
+    if (Math.abs(dx) < 40 && Math.abs(dy) < 40) {
+      setPos({ x, y });
+      return;
+    }
+    setTakeoffId((t) => t + 1);
+    Sound.sparkle();
+    const go = setTimeout(() => {
+      setPos({ x, y });
+      setLean(dx > 0 ? 8 : dx < 0 ? -8 : 0);
+      if (Math.abs(dx) > 600) Sound.whoosh();
+    }, TAKEOFF_MS);
+    const settle = setTimeout(() => setLean(0), TAKEOFF_MS + LORI_FLIGHT_MS * 0.6);
+    return () => {
+      clearTimeout(go);
+      clearTimeout(settle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [x, y]);
 
   const assetKey =
     pose === 'drop'
@@ -165,9 +196,9 @@ export default function Lori({
           : 'lori_talk';
 
   const compact = size < 400;
-  const text = pages[Math.min(page, pages.length - 1)];
   const flex = bubble === 'above' ? 'flex-col items-start' : 'flex-row items-center';
   const width = compact ? 600 : 660;
+  const fontSize = compact ? '2.3rem' : '2.8rem';
 
   return (
     <div
@@ -175,7 +206,7 @@ export default function Lori({
       style={{
         left: 0,
         top: 0,
-        transform: `translate(${x}px, ${y}px)`,
+        transform: `translate(${pos.x}px, ${pos.y}px)`,
         transition: `transform ${LORI_FLIGHT_MS}ms ${FLIGHT_EASE}`,
         willChange: 'transform',
       }}
@@ -203,14 +234,21 @@ export default function Lori({
               boxShadow: `7px 9px 0 rgba(59, 42, 30, 0.35)`,
             }}
           >
-            <p
-              className="font-bold leading-snug"
-              style={{ color: INK, fontSize: compact ? '2.3rem' : '2.8rem' }}
-            >
-              {text}
-            </p>
+            {/* every page sits in the same spot, so the bubble is always as tall
+                as the longest page and Lori doesn't shift between pages */}
+            <div className="grid">
+              {pages.map((pg, i) => (
+                <p
+                  key={i}
+                  className="font-bold leading-snug"
+                  style={{ gridArea: '1 / 1', color: INK, fontSize, visibility: i === page ? 'visible' : 'hidden' }}
+                >
+                  {pg}
+                </p>
+              ))}
+            </div>
             {pages.length > 1 && (
-              <div className="flex items-center gap-2 justify-end mt-2">
+              <div className="flex items-center gap-2 justify-end mt-2" style={{ minHeight: 56 }}>
                 {pages.map((_, i) => (
                   <span
                     key={i}
@@ -224,8 +262,8 @@ export default function Lori({
                 ))}
                 {hasMore && (
                   <span
-                    className="anim-tap-nudge ml-3 flex items-center gap-1 rounded-full px-4 py-1 text-xl font-extrabold text-white"
-                    style={{ background: '#f59e0b', border: `4px solid ${INK}` }}
+                    className="anim-ad-pulse ml-4 flex items-center gap-2 rounded-full px-6 py-2 font-extrabold text-white"
+                    style={{ background: '#f59e0b', border: `5px solid ${INK}`, fontSize: '2.5rem' }}
                   >
                     Tap ▶
                   </span>
@@ -237,9 +275,9 @@ export default function Lori({
         </div>
       )}
 
-      {/* Lori sprite — floating, hopping when she speaks, leaning while she flies */}
+      {/* Lori sprite — floating, hopping when she speaks, twirling before she flies */}
       <div
-        className="shrink-0"
+        className="shrink-0 relative"
         style={{
           width: size,
           height: size,
@@ -248,26 +286,66 @@ export default function Lori({
           order: bubble === 'right' ? -1 : undefined,
         }}
       >
-        <div key={sig} className="anim-lori-hop w-full h-full">
-          {pose === 'drop' ? (
-            <div className="anim-drop-in w-full h-full">
-              <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
-            </div>
-          ) : (
-            <Float
-              className="w-full h-full"
-              x={bigFly ? 26 : 12}
-              y={bigFly ? [-26, 22] : [-14, 12]}
-              rot={bigFly ? 3 : 2}
-              xSecs={bigFly ? 4.6 : 3.9}
-              ySecs={bigFly ? 3.1 : 2.6}
-              rotSecs={bigFly ? 5.3 : 4.4}
-            >
-              <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
-            </Float>
-          )}
+        {takeoffId > 0 && <TakeoffStars key={takeoffId} size={size} />}
+        <div key={`t${takeoffId}`} className={takeoffId > 0 ? 'anim-lori-takeoff w-full h-full' : 'w-full h-full'}>
+          <div key={hopId} className="anim-lori-hop w-full h-full">
+            {pose === 'drop' ? (
+              <div className="anim-drop-in w-full h-full">
+                <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
+              </div>
+            ) : (
+              <Float
+                className="w-full h-full"
+                x={bigFly ? 26 : 12}
+                y={bigFly ? [-26, 22] : [-14, 12]}
+                rot={bigFly ? 3 : 2}
+                xSecs={bigFly ? 4.6 : 3.9}
+                ySecs={bigFly ? 3.1 : 2.6}
+                rotSecs={bigFly ? 5.3 : 4.4}
+              >
+                <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
+              </Float>
+            )}
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A ring of twinkling stars bursting out around Lori as she takes off. */
+function TakeoffStars({ size }: { size: number }) {
+  const stars = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, i) => {
+        const a = (i / 10) * Math.PI * 2 + Math.random() * 0.4;
+        const d = size * (0.45 + Math.random() * 0.25);
+        return { dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: 22 + Math.random() * 26, delay: Math.random() * 0.15, color: i % 3 === 0 ? '#fde68a' : i % 3 === 1 ? '#a7f3d0' : '#ffffff' };
+      }),
+    [size],
+  );
+  return (
+    <div className="absolute pointer-events-none" style={{ left: '50%', top: '50%', zIndex: 2 }}>
+      {stars.map((st, i) => (
+        <span
+          key={i}
+          className="absolute anim-star-burst"
+          style={
+            {
+              left: -st.s / 2,
+              top: -st.s / 2,
+              width: st.s,
+              height: st.s,
+              '--sx': `${st.dx}px`,
+              '--sy': `${st.dy}px`,
+              animationDelay: `${st.delay}s`,
+              background: st.color,
+              clipPath: 'polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%)',
+              filter: 'drop-shadow(0 0 6px rgba(255,255,255,0.9))',
+            } as React.CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Lori from '@/components/Lori';
 import AssetImage from '@/components/AssetImage';
 import Confetti from '@/components/Confetti';
@@ -61,7 +61,10 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
       <div className="absolute inset-0 bg-gradient-to-b from-slate-900/40 to-slate-900/70" />
 
       {/* ── Left screen: history ── */}
-      <div className="absolute text-center" style={{ left: 0, top: 70, width: SCREEN_WIDTH }}>
+      <div
+        className="absolute text-center anim-fade-in"
+        style={{ left: 0, top: 70, width: SCREEN_WIDTH, animationDelay: `${PHOTO_ARRIVE_MS / 1000}s`, animationFillMode: 'both' }}
+      >
         <p className="text-4xl font-bold text-amber-200">Long ago…</p>
         <h2 className="text-6xl font-extrabold text-white drop-shadow-lg mt-2">How people used the {tool.shortName}</h2>
       </div>
@@ -91,13 +94,13 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
 
         <div className="flex-1" />
         {showButtons && !showGoodbye && (
-          <div className="flex items-center gap-10 anim-fade-in">
+          <div className="flex items-center gap-12 anim-fade-in">
             <button
               onClick={() => {
                 Sound.pop();
                 onMakeAnother();
               }}
-              className="rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-12 py-6 text-4xl font-extrabold text-white shadow-2xl ring-8 ring-amber-200/60 transition-transform active:scale-95"
+              className="anim-ad-pulse rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-14 py-8 text-5xl font-extrabold text-white shadow-2xl ring-8 ring-amber-200/60"
             >
               Make Another Tool!
             </button>
@@ -106,7 +109,8 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
                 Sound.pop();
                 setShowGoodbye(true);
               }}
-              className="rounded-full bg-gradient-to-r from-sky-400 to-blue-500 px-12 py-6 text-4xl font-extrabold text-white shadow-2xl ring-8 ring-sky-200/60 transition-transform active:scale-95"
+              className="anim-ad-pulse rounded-full bg-gradient-to-r from-sky-400 to-blue-500 px-14 py-8 text-5xl font-extrabold text-white shadow-2xl ring-8 ring-sky-200/60"
+              style={{ animationDelay: '0.75s' }}
             >
               All Done!
             </button>
@@ -142,7 +146,10 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
       <div style={{ position: 'absolute', inset: 0, zIndex: 45, pointerEvents: 'none' }}>
         <Lori
           pose="celebrate"
-          message={`Amazing work, time-traveler! You built your very own ${tool.shortName}!`}
+          message={[
+            `Amazing work, time-traveler! You built your very own ${tool.shortName}!`,
+            ...(photos.length ? ['Look! Old photos are flying to the first screen. See how people used it long ago!'] : []),
+          ]}
           x={RIGHT + 40}
           y={330}
           size={440}
@@ -151,27 +158,66 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
         />
       </div>
 
-      {showGoodbye && <GoodbyeScreen onReset={onAllDone} />}
+      {showGoodbye && <GoodbyeScreen onReset={onAllDone} onStay={() => setShowGoodbye(false)} />}
     </div>
   );
 }
 
 /** A polaroid-style frame for a historical photo (left screen). */
+/** where each photo lands on the "table" on the right screen before flying left (stage px, centre) */
+const TABLE_SPOTS = [
+  { x: 5330, y: 600, rot: -12 },
+  { x: 5510, y: 830, rot: 9 },
+  { x: 5200, y: 900, rot: -4 },
+];
+/** when the photos have finished flying to the left screen (ms) */
+const PHOTO_ARRIVE_MS = 5600;
+
 function HistoryPhoto({ assetKey, caption, index }: { assetKey: string; caption: string; index: number }) {
   const photo = useAsset([assetKey]);
+  const ref = useRef<HTMLDivElement>(null);
   const W = 560;
+  const H = 520; // frame + caption, roughly
   const left = 30 + index * (W + 50);
+  const top = index === 1 ? 300 : 350;
   const tilt = [-3, 2, -1.5][index % 3];
+
+  // Drop onto the table on screen 3 (scattered), sit a moment, then fly to screen 1.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const spot = TABLE_SPOTS[index % TABLE_SPOTS.length];
+    const dx = spot.x - (left + (W + 40) / 2);
+    const dy = spot.y - (top + H / 2);
+    const at = (x: number, y: number, r: number, sc: number) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sc})`;
+    const SMALL = 0.45;
+    const anim = el.animate(
+      [
+        { offset: 0, transform: at(dx, dy - 900, spot.rot - 20, SMALL), opacity: 0 },
+        { offset: 0.03, opacity: 1 },
+        { offset: 0.16, transform: at(dx, dy, spot.rot, SMALL), easing: 'ease-out' },
+        { offset: 0.2, transform: at(dx, dy - 24, spot.rot, SMALL * 1.03), easing: 'ease-in' },
+        { offset: 0.24, transform: at(dx, dy, spot.rot, SMALL), opacity: 1 },
+        { offset: 0.58, transform: at(dx, dy, spot.rot, SMALL), easing: 'cubic-bezier(0.45, 0, 0.25, 1)' },
+        { offset: 0.8, transform: at(dx * 0.45, dy * 0.45 - 260, (spot.rot + tilt) / 2, 0.8) },
+        { offset: 1, transform: at(0, 0, tilt, 1), opacity: 1 },
+      ],
+      { duration: PHOTO_ARRIVE_MS - 600, delay: index * 300, fill: 'both', easing: 'linear' },
+    );
+    return () => anim.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div
-      className="absolute anim-rise-up bg-[#f7f1e3] shadow-2xl p-5 pb-4"
+      ref={ref}
+      className="absolute bg-[#f7f1e3] shadow-2xl p-5 pb-4"
       style={{
         left,
-        top: index === 1 ? 300 : 350,
+        top,
         width: W + 40,
         transform: `rotate(${tilt}deg)`,
-        animationDelay: `${0.15 * index}s`,
-        zIndex: 10,
+        zIndex: 30 - index,
       }}
     >
       <div style={{ width: W, height: 420 }} className="relative overflow-hidden bg-stone-700">
@@ -240,7 +286,7 @@ function Spotlights() {
   );
 }
 
-function GoodbyeScreen({ onReset }: { onReset: () => void }) {
+function GoodbyeScreen({ onReset, onStay }: { onReset: () => void; onStay: () => void }) {
   const [left, setLeft] = useState(GOODBYE_COUNTDOWN);
 
   useEffect(() => {
@@ -279,7 +325,7 @@ function GoodbyeScreen({ onReset }: { onReset: () => void }) {
         <div
           key={sc}
           className="absolute flex flex-col items-center"
-          style={{ left: SCREEN_WIDTH * sc + (sc === 1 ? 1180 : 660), top: sc === 1 ? 560 : 340, width: 600 }}
+          style={{ left: SCREEN_WIDTH * sc + (sc === 1 ? 1180 : 660), top: sc === 1 ? 470 : 240, width: 600 }}
         >
           <p className="text-4xl font-bold text-amber-200 text-center">Back to the start in</p>
           <div
@@ -288,6 +334,16 @@ function GoodbyeScreen({ onReset }: { onReset: () => void }) {
           >
             <span className="text-[9rem] leading-none font-black text-white">{Math.max(left, 1)}</span>
           </div>
+          {/* cancel the countdown and go back to the museum screen */}
+          <button
+            onPointerDown={() => {
+              Sound.pop();
+              onStay();
+            }}
+            className="anim-ad-pulse mt-10 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 px-12 py-6 text-5xl font-extrabold text-white shadow-2xl ring-8 ring-green-200/60"
+          >
+            ✋ Stay here!
+          </button>
         </div>
       ))}
     </div>

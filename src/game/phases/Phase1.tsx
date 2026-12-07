@@ -76,11 +76,10 @@ export function Greeting({ onComplete }: GreetingProps) {
       )}
 
       {canSkip && (
-        <div
-          className="absolute anim-bubble-bounce rounded-full bg-amber-500/90 border-4 border-amber-200 px-10 py-4 shadow-2xl pointer-events-none"
-          style={{ left: SCREEN_WIDTH * 2 - 520, bottom: 70 }}
-        >
-          <span className="text-4xl font-extrabold text-white anim-bounce-soft inline-block">Tap to continue!</span>
+        <div className="absolute anim-bubble-bounce pointer-events-none" style={{ left: SCREEN_WIDTH * 2 - 700, bottom: 80 }}>
+          <div className="anim-ad-pulse rounded-full bg-gradient-to-r from-amber-400 to-orange-500 border-[6px] border-amber-100 px-16 py-7 shadow-2xl">
+            <span className="text-6xl font-extrabold text-white">Tap to continue! ▶</span>
+          </div>
         </div>
       )}
     </div>

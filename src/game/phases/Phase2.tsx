@@ -83,6 +83,9 @@ export function Forage({ tool, onComplete }: ForageProps) {
   const [lastAction, setLastAction] = useState<'pick' | 'return'>('pick');
   /** the piece just picked, so Lori can talk about it */
   const [lastPick, setLastPick] = useState<MaterialVariant | null>(null);
+  /** which of Lori's messages she has finished saying (glow / buttons wait for it) */
+  const [doneTalking, setDoneTalking] = useState('');
+  const [nextSignal, setNextSignal] = useState(0);
   const timers = useRef<number[]>([]);
   const flightId = useRef(0);
 
@@ -230,10 +233,18 @@ export function Forage({ tool, onComplete }: ForageProps) {
                 : []),
       ];
   const loriScreenNow = focusAll ? loriScreen : matScreen[activeIdx];
+  const loriSig = loriMessage.join('|');
+  const loriDone = doneTalking === loriSig;
   const spot = loriSpot(loriScreenNow);
 
   return (
-    <div className="absolute inset-0 anim-wipe-in select-none">
+    <div
+      className="absolute inset-0 anim-wipe-in select-none"
+      onPointerDown={(e) => {
+        // tapping empty forest turns Lori's pages
+        if (!(e.target as HTMLElement).closest('button')) setNextSignal((n) => n + 1);
+      }}
+    >
       <AssetImage
         assetKey="bg_forest"
         className="absolute inset-0 w-full h-full object-cover"
@@ -252,6 +263,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
             hidden={Boolean(hidden)}
             ghost={isThis && Boolean(landed[opt.materialId])}
             swapTarget={swapTarget}
+            glow={loriDone}
             disabled={leaving || !lit(screenOf(opt.box.x + opt.box.w / 2)) || (!full && !isThis && opt.matIndex !== activeIdx)}
             onTap={() => (isThis ? tapReturn(opt.materialId) : tapItem(opt))}
           />
@@ -365,11 +377,20 @@ export function Forage({ tool, onComplete }: ForageProps) {
         <FlyingItem key={f.id} flight={f} onDone={flightDone} />
       ))}
 
-      <Lori pose={full ? 'wave' : 'talk'} message={loriMessage} x={spot.x} y={spot.y} size={LORI_SIZE} bubble="right" />
+      <Lori
+        pose={full ? 'wave' : 'talk'}
+        message={loriMessage}
+        x={spot.x}
+        y={spot.y}
+        size={LORI_SIZE}
+        bubble="right"
+        onLastPage={() => setDoneTalking(loriSig)}
+        nextSignal={nextSignal}
+      />
 
       {/* Lori's question, under her so it's on the screen the kid is at.
           The confirm button is on the right, the other choice on the left. */}
-      {full && !leaving && (
+      {full && !leaving && loriDone && (
         <div
           className="absolute flex items-center gap-6 anim-bubble-bounce"
           style={{
@@ -410,12 +431,14 @@ interface ItemProps {
   ghost: boolean;
   /** the other choice of a material already in the bag */
   swapTarget: boolean;
+  /** glow only once Lori has finished explaining */
+  glow: boolean;
   disabled: boolean;
   onTap: () => void;
 }
 
 /** An item in the forest scene (your art, or a placeholder card), with a generous tap area. */
-function SceneItem({ opt, hidden, ghost, swapTarget, disabled, onTap }: ItemProps) {
+function SceneItem({ opt, hidden, ghost, swapTarget, glow, disabled, onTap }: ItemProps) {
   const { box } = opt;
   const hitW = Math.max(box.w + 80, MIN_HIT);
   const hitH = Math.max(box.h + 80, MIN_HIT);
@@ -438,7 +461,7 @@ function SceneItem({ opt, hidden, ghost, swapTarget, disabled, onTap }: ItemProp
       style={{ left, top, width: hitW, height: hitH, zIndex: 10, pointerEvents: tappable ? 'auto' : 'none' }}
     >
       <div
-        className={hidden ? (ghost ? 'anim-ghost-pulse' : '') : swapTarget ? '' : 'anim-item-glow'}
+        className={hidden ? (ghost ? 'anim-ghost-pulse' : '') : swapTarget || disabled || !glow ? '' : 'anim-item-glow'}
         style={{
           position: 'absolute',
           left: box.x - left,
