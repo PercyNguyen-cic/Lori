@@ -164,6 +164,8 @@ export default function Lori({
   /* Moving: twinkle and loop on the spot first (so eyes find her), then fly. */
   const [pos, setPos] = useState({ x, y });
   const [takeoffId, setTakeoffId] = useState(0);
+  /** true from takeoff until she lands: always her full body while flying */
+  const [flying, setFlying] = useState(false);
   useEffect(() => {
     const dx = x - pos.x;
     const dy = y - pos.y;
@@ -172,6 +174,7 @@ export default function Lori({
       return;
     }
     setTakeoffId((t) => t + 1);
+    setFlying(true);
     Sound.sparkle();
     const go = setTimeout(() => {
       setPos({ x, y });
@@ -179,9 +182,11 @@ export default function Lori({
       if (Math.abs(dx) > 600) Sound.whoosh();
     }, TAKEOFF_MS);
     const settle = setTimeout(() => setLean(0), TAKEOFF_MS + LORI_FLIGHT_MS * 0.6);
+    const land = setTimeout(() => setFlying(false), TAKEOFF_MS + LORI_FLIGHT_MS);
     return () => {
       clearTimeout(go);
       clearTimeout(settle);
+      clearTimeout(land);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, y]);
@@ -196,6 +201,9 @@ export default function Lori({
           : 'lori_talk';
 
   const compact = size < 400;
+  // small and talking (not flying): just her head, so it reads at that size
+  const headOnly = compact && Boolean(text) && !flying && pose !== 'drop' && pose !== 'celebrate';
+  const spriteKey = headOnly ? 'lori_head_talk' : assetKey;
   const flex = bubble === 'above' ? 'flex-col items-start' : 'flex-row items-center';
   const width = compact ? 600 : 660;
   const fontSize = compact ? '2.3rem' : '2.8rem';
@@ -303,7 +311,9 @@ export default function Lori({
                 ySecs={bigFly ? 3.1 : 2.6}
                 rotSecs={bigFly ? 5.3 : 4.4}
               >
-                <AssetImage assetKey={assetKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
+                <div key={spriteKey} className="w-full h-full anim-snap-in">
+                  <AssetImage assetKey={spriteKey} fallbackKey={[assetKey, 'lori_talk']} className="w-full h-full object-contain" showLabel={false} />
+                </div>
               </Float>
             )}
           </div>

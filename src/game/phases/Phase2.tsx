@@ -3,6 +3,7 @@ import Lori from '@/components/Lori';
 import AssetImage from '@/components/AssetImage';
 import Sparkles from '@/components/Sparkles';
 import Portal from '@/components/Portal';
+import ForagePortalFrame from '@/components/ForagePortalFrame';
 import FlyingItem, { type Flight } from '@/components/FlyingItem';
 import { Sound } from '@/game/sound';
 import { SCREEN_WIDTH, STAGE_HEIGHT } from '@/game/toolData';
@@ -51,8 +52,29 @@ const slotCenter = (i: number) => ({
   y: BAG_Y + BAG_PAD_Y + SLOT_H / 2 - 10,
 });
 
-/** Lori sits at the top-left of the screen the child should be looking at. */
-const loriSpot = (screen: number) => ({ x: SCREEN_WIDTH * screen + 30, y: 150 });
+/**
+ * Lori sits on the screen the child should be looking at: top-left if that's
+ * clear, otherwise the first spot that doesn't cover any of the items there.
+ */
+const LORI_SPOTS = [
+  { x: 30, y: 150 },
+  { x: 1010, y: 210 },
+  { x: 30, y: 560 },
+  { x: 1010, y: 560 },
+];
+/** room Lori + her bubble take up */
+const LORI_AREA = { w: 880, h: 300 };
+function loriSpot(screen: number, boxes: Box[]) {
+  const ox = SCREEN_WIDTH * screen;
+  const clear = LORI_SPOTS.find((sp) =>
+    boxes.every(
+      (b) =>
+        b.x + b.w < ox + sp.x - 20 || b.x > ox + sp.x + LORI_AREA.w + 20 || b.y + b.h < sp.y - 20 || b.y > sp.y + LORI_AREA.h + 20,
+    ),
+  );
+  const sp = clear ?? LORI_SPOTS[0];
+  return { x: ox + sp.x, y: sp.y };
+}
 const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WIDTH)));
 
 /** Fit a sprite box inside the bag slot's picture area, keeping its shape. */
@@ -134,7 +156,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
       setLanded((l) => ({ ...l, [opt.materialId]: false }));
       setReturning((r) => ({ ...r, [vid]: true }));
       fly(
-        { assetKey: opt.variant.rawAsset, category: opt.category, from: slotBox(opt.matIndex, opt.box), to: opt.box },
+        { assetKey: opt.variant.forageAsset ?? opt.variant.rawAsset, category: opt.category, from: slotBox(opt.matIndex, opt.box), to: opt.box },
         () => setReturning((r) => ({ ...r, [vid]: false })),
       );
     },
@@ -147,7 +169,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
       setChosen((c) => ({ ...c, [opt.materialId]: opt.variant }));
       setLanded((l) => ({ ...l, [opt.materialId]: false }));
       fly(
-        { assetKey: opt.variant.rawAsset, category: opt.category, from: opt.box, to: slotBox(opt.matIndex, opt.box) },
+        { assetKey: opt.variant.forageAsset ?? opt.variant.rawAsset, category: opt.category, from: opt.box, to: slotBox(opt.matIndex, opt.box) },
         () => {
           setLanded((l) => ({ ...l, [opt.materialId]: true }));
           Sound.pop();
@@ -235,7 +257,10 @@ export function Forage({ tool, onComplete }: ForageProps) {
   const loriScreenNow = focusAll ? loriScreen : matScreen[activeIdx];
   const loriSig = loriMessage.join('|');
   const loriDone = doneTalking === loriSig;
-  const spot = loriSpot(loriScreenNow);
+  const spot = loriSpot(
+    loriScreenNow,
+    options.map((o) => o.box),
+  );
 
   return (
     <div
@@ -250,6 +275,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
         className="absolute inset-0 w-full h-full object-cover"
         showLabel={false}
       />
+      <ForagePortalFrame />
 
       {options.map((opt) => {
         const pick = chosen[opt.materialId];
@@ -395,9 +421,9 @@ export function Forage({ tool, onComplete }: ForageProps) {
           className="absolute flex items-center gap-6 anim-bubble-bounce"
           style={{
             left: spot.x + 30,
-            top: 450,
+            top: spot.y + 300,
             zIndex: 41,
-            transition: 'left 1.7s cubic-bezier(0.37, 0, 0.63, 1)',
+            transition: 'left 1.7s cubic-bezier(0.37, 0, 0.63, 1), top 1.7s cubic-bezier(0.37, 0, 0.63, 1)',
           }}
         >
           <button
@@ -474,7 +500,7 @@ function SceneItem({ opt, hidden, ghost, swapTarget, glow, disabled, onTap }: It
         }}
       >
         {opt.hasArt ? (
-          <AssetImage assetKey={opt.variant.rawAsset} category={opt.category} className="w-full h-full" showLabel={false} />
+          <AssetImage assetKey={opt.variant.forageAsset ?? opt.variant.rawAsset} category={opt.category} className="w-full h-full" showLabel={false} />
         ) : (
           <div className="w-full h-full rounded-3xl bg-black/30 border-4 border-amber-300/60 p-3 flex items-center justify-center">
             <AssetImage

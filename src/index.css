@@ -175,6 +175,35 @@ body,
 }
 .anim-portal-spin { animation: portal-spin 2.4s linear infinite; }
 
+/* Hand-drawn portal spinning flat on the ground: un-squash, spin, squash again.
+   --flat is the art's height/width, --unflat is 1/--flat. */
+@keyframes portal-flat-spin {
+  from { transform: scaleY(var(--flat)) rotate(0deg) scaleY(var(--unflat)); }
+  to { transform: scaleY(var(--flat)) rotate(360deg) scaleY(var(--unflat)); }
+}
+.anim-portal-flat-spin { animation: portal-flat-spin 6s linear infinite; }
+.anim-portal-flat-spin-rev { animation: portal-flat-spin 9s linear infinite reverse; }
+
+/* Forest portal border: the ring rocks around the middle of the stage... */
+@keyframes forage-swirl {
+  0%, 100% { transform: rotate(-0.45deg) scale(1); }
+  50% { transform: rotate(0.45deg) scale(1.008); }
+}
+.anim-forage-swirl { animation: forage-swirl 9s ease-in-out infinite; transform-origin: 2880px 540px; }
+/* ...each arc gently breathes... */
+@keyframes forage-breathe {
+  0%, 100% { transform: scale(1, 1) skewY(0deg); }
+  33% { transform: scale(1.012, 0.992) skewY(0.6deg); }
+  66% { transform: scale(0.992, 1.01) skewY(-0.6deg); }
+}
+.anim-forage-breathe { animation: forage-breathe 6.5s ease-in-out infinite; }
+/* ...and its strips sway out of step so the strokes ripple */
+@keyframes forage-ripple {
+  0%, 100% { transform: translateX(calc(var(--amp) * -1)); }
+  50% { transform: translateX(var(--amp)); }
+}
+.anim-forage-ripple { animation-name: forage-ripple; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+
 /* Item falling out of a portal (set --drop to the fall distance in px) */
 @keyframes portal-drop {
   0% { transform: translateY(calc(var(--drop, 300px) * -1)) scale(0.2); opacity: 0; }

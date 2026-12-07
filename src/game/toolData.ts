@@ -1,10 +1,10 @@
-import type { ToolSpec } from './types';
+import type { MaterialSpec, ToolSpec } from './types';
 
 export const STAGE_WIDTH = 5760;
 export const STAGE_HEIGHT = 1080;
 export const SCREEN_WIDTH = 1920; // 5760 / 3
 
-/** taps to chip the stone into shape (one per chip stage of the art) */
+/** taps to chip a stone into shape when it has no chip-stage art (otherwise one per stage + the final) */
 export const TAPS_TO_SHAPE = 3;
 
 /** Seconds without a touch before Lori asks "Still there?" */
@@ -15,6 +15,44 @@ export const IDLE_COUNTDOWN_SECONDS = 15;
 export const REVEAL_IDLE_SECONDS = 120;
 /** The goodbye screen counts down from this, then returns to the title screen */
 export const GOODBYE_COUNTDOWN = 5;
+
+/**
+ * The binding (station 3) is the same string for every tool: wet rawhide or
+ * spruce root, sitting in the same spots on the forest's right screen.
+ */
+function bindingMaterial(toolId: string): MaterialSpec {
+  return {
+    id: `${toolId}_lashing`,
+    label: 'Lashing',
+    noun: 'binding',
+    category: 'cordage',
+    variants: [
+      {
+        id: `${toolId}_lashing_rawhide`,
+        label: 'Wet Rawhide',
+        loriSays: 'Wet rawhide shrinks as it dries, squeezing the stone on super tight!',
+        rawAsset: 'adze_lashing_rawhide',
+        finalAsset: 'adze_lashing_rawhide',
+        forageX: 5182,
+        forageY: 597,
+        forageBox: { x: 5112, y: 317, w: 141, h: 560 },
+      },
+      {
+        id: `${toolId}_lashing_spruce`,
+        label: 'Spruce Root',
+        loriSays: 'Spruce roots are long and bendy. People split them into strong cords for tying and weaving!',
+        rawAsset: 'adze_lashing_spruce',
+        finalAsset: 'adze_lashing_spruce',
+        forageX: 5432,
+        forageY: 757,
+        forageBox: { x: 5274, y: 579, w: 317, h: 357 },
+      },
+    ],
+    forageX: 4720,
+    forageY: 620,
+    station: 3,
+  };
+}
 
 export const TOOLS: ToolSpec[] = [
   {
@@ -34,25 +72,30 @@ export const TOOLS: ToolSpec[] = [
         variants: [
           {
             id: 'arrow_branch_dogwood',
-            label: 'Dogwood Branch',
-            loriSays: 'Dogwood grows long, straight shoots. They make perfect arrows!',
+            label: 'Red Osier Dogwood',
+            loriSays: 'Red osier dogwood grows long, straight red shoots. They make perfect arrow shafts!',
             rawAsset: 'arrow_branch_dogwood_raw',
             finalAsset: 'arrow_branch_dogwood_raw',
-            forageX: 880,
-            forageY: 480,
+            forageAsset: 'arrow_branch_dogwood_forage',
+            forageBox: { x: 847, y: 616, w: 361, h: 359 },
+            // on the conveyor it's tilted to match the stage 2 art; the point goes on the top-right end
+            workshopAsset: 'arrow_branch_dogwood_workshop',
+            attach: { x: 0.96, y: 0.06 },
           },
           {
             id: 'arrow_branch_ash',
-            label: 'Ash Branch',
-            loriSays: 'Ash wood is strong and straight-grained, so your arrow flies true!',
+            label: 'White Ash',
+            loriSays: 'White ash wood is strong, springy and straight-grained, so your arrow flies true!',
             rawAsset: 'arrow_branch_ash_raw',
             finalAsset: 'arrow_branch_ash_raw',
-            forageX: 1450,
-            forageY: 700,
+            forageAsset: 'arrow_branch_ash_forage',
+            forageBox: { x: 202, y: 277, w: 462, h: 365 },
+            workshopAsset: 'arrow_branch_ash_workshop',
+            attach: { x: 0.95, y: 0.08 },
           },
         ],
-        forageX: 1165,
-        forageY: 590,
+        forageX: 700,
+        forageY: 600,
         station: 1,
       },
       {
@@ -62,59 +105,37 @@ export const TOOLS: ToolSpec[] = [
         category: 'stone',
         variants: [
           {
-            id: 'arrow_stone_chert',
-            label: 'Chert Point',
-            loriSays: 'Chert breaks into super sharp edges when you chip it!',
-            rawAsset: 'arrow_stone_chert_raw',
-            shapedAsset: 'arrow_stone_chert_shaped',
-            finalAsset: 'arrow_stone_chert_shaped',
-            forageX: 2400,
-            forageY: 660,
+            id: 'arrow_stone_onondaga',
+            label: 'Onondaga Chert',
+            loriSays: 'Onondaga chert is found in southern Ontario. When you chip it, it breaks into super sharp edges!',
+            rawAsset: 'arrow_stone_onondaga_raw',
+            chipStages: ['arrow_stone_onondaga_chip1', 'arrow_stone_onondaga_chip2', 'arrow_stone_onondaga_chip3'],
+            // where each tap knocks a flake off, as drawn in the stage art
+            chipFrom: [{ x: 0.17, y: 0.25 }, { x: 0.8, y: 0.26 }, { x: 0.81, y: 0.8 }, { x: 0.22, y: 0.84 }],
+            shapedAsset: 'arrow_stone_onondaga_shaped',
+            finalAsset: 'arrow_stone_onondaga_shaped',
+            forageAsset: 'arrow_stone_onondaga_forage',
+            forageBox: { x: 2123, y: 782, w: 91, h: 93 },
           },
           {
-            id: 'arrow_stone_flint',
-            label: 'Flint Point',
-            loriSays: 'Flint is glassy and sharp, and it can make sparks for a fire too!',
-            rawAsset: 'arrow_stone_flint_raw',
-            shapedAsset: 'arrow_stone_flint_shaped',
-            finalAsset: 'arrow_stone_flint_shaped',
-            forageX: 3300,
-            forageY: 520,
+            id: 'arrow_stone_kniferiver',
+            label: 'Knife River Flint',
+            loriSays:
+              'Knife River Flint isn\'t from Canada! It comes from far away in North Dakota. Indigenous people traded it and carried it over long distances for thousands of years!',
+            rawAsset: 'arrow_stone_kniferiver_raw',
+            chipStages: ['arrow_stone_kniferiver_chip1', 'arrow_stone_kniferiver_chip2', 'arrow_stone_kniferiver_chip3'],
+            chipFrom: [{ x: 0.79, y: 0.8 }, { x: 0.18, y: 0.77 }, { x: 0.28, y: 0.25 }, { x: 0.76, y: 0.25 }],
+            shapedAsset: 'arrow_stone_kniferiver_shaped',
+            finalAsset: 'arrow_stone_kniferiver_shaped',
+            forageAsset: 'arrow_stone_kniferiver_forage',
+            forageBox: { x: 3366, y: 848, w: 121, h: 108 },
           },
         ],
         forageX: 2850,
-        forageY: 590,
+        forageY: 600,
         station: 2,
       },
-      {
-        id: 'arrow_feather',
-        label: 'Turkey Feather + Sinew',
-        noun: 'binding',
-        category: 'cordage',
-        variants: [
-          {
-            id: 'arrow_feather_sinew',
-            label: 'Sinew Twine',
-            loriSays: 'Sinew comes from animal tendons. It shrinks tight as it dries!',
-            rawAsset: 'arrow_feather_sinew',
-            finalAsset: 'arrow_feather_sinew',
-            forageX: 4350,
-            forageY: 520,
-          },
-          {
-            id: 'arrow_feather_cord',
-            label: 'Plant Cordage',
-            loriSays: 'People twisted plant fibres into strong string. No animal needed!',
-            rawAsset: 'arrow_feather_cord',
-            finalAsset: 'arrow_feather_cord',
-            forageX: 5150,
-            forageY: 700,
-          },
-        ],
-        forageX: 4750,
-        forageY: 610,
-        station: 3,
-      },
+      bindingMaterial('arrow'),
     ],
     originFact:
       'A straight shaft and a sharp flaked-stone point let an arrow fly fast and true, for hunting small game.',
@@ -206,37 +227,7 @@ export const TOOLS: ToolSpec[] = [
         forageY: 600,
         station: 2,
       },
-      {
-        id: 'adze_lashing',
-        label: 'Wet Rawhide Lashing',
-        noun: 'binding',
-        category: 'cordage',
-        variants: [
-          {
-            id: 'adze_lashing_rawhide',
-            label: 'Wet Rawhide',
-            loriSays: 'Wet rawhide shrinks as it dries, squeezing the blade on super tight!',
-            rawAsset: 'adze_lashing_rawhide',
-            finalAsset: 'adze_lashing_rawhide',
-            forageX: 5182,
-            forageY: 597,
-            forageBox: { x: 5112, y: 317, w: 141, h: 560 },
-          },
-          {
-            id: 'adze_lashing_spruce',
-            label: 'Spruce Root',
-            loriSays: 'Spruce roots are long and bendy. People split them into strong cords for tying and weaving!',
-            rawAsset: 'adze_lashing_spruce',
-            finalAsset: 'adze_lashing_spruce',
-            forageX: 5432,
-            forageY: 757,
-            forageBox: { x: 5274, y: 579, w: 317, h: 357 },
-          },
-        ],
-        forageX: 4720,
-        forageY: 620,
-        station: 3,
-      },
+      bindingMaterial('adze'),
     ],
     originFact:
       'Used for hollowing out dugout canoes, shaping heavy timber, and constructing plank houses.',
@@ -312,35 +303,7 @@ export const TOOLS: ToolSpec[] = [
         forageY: 580,
         station: 2,
       },
-      {
-        id: 'spear_cordage',
-        label: 'Milkweed Cordage + Resin',
-        noun: 'cordage',
-        category: 'cordage',
-        variants: [
-          {
-            id: 'spear_cordage_milkweed',
-            label: 'Milkweed Cordage',
-            loriSays: 'Milkweed stems have silky fibres that twist into soft, strong string!',
-            rawAsset: 'spear_cordage_milkweed',
-            finalAsset: 'spear_cordage_milkweed',
-            forageX: 4300,
-            forageY: 530,
-          },
-          {
-            id: 'spear_cordage_nettle',
-            label: 'Nettle Cordage',
-            loriSays: 'Stinging nettle makes super strong string. Once it\'s dried, it doesn\'t sting!',
-            rawAsset: 'spear_cordage_nettle',
-            finalAsset: 'spear_cordage_nettle',
-            forageX: 5180,
-            forageY: 710,
-          },
-        ],
-        forageX: 4740,
-        forageY: 620,
-        station: 3,
-      },
+      bindingMaterial('spear'),
     ],
     originFact:
       'Spring-loaded flexible wooden prongs trapped fish securely in shallow rivers during seasonal runs.',
@@ -361,6 +324,10 @@ export const STAGE2_ART: Record<string, { asset: string; joint: { x: number; y: 
   'adze_handle_antler_raw+adze_stone_greenstone_raw': { asset: 'adze_stage2_antler_greenstone', joint: { x: 0.6, y: 0.15 } },
   'adze_handle_maple_raw+adze_stone_basalt_raw': { asset: 'adze_stage2_maple_basalt', joint: { x: 0.42, y: 0.18 } },
   'adze_handle_maple_raw+adze_stone_greenstone_raw': { asset: 'adze_stage2_maple_greenstone', joint: { x: 0.45, y: 0.18 } },
+  'arrow_branch_ash_raw+arrow_stone_onondaga_raw': { asset: 'arrow_stage2_ash_onondaga', joint: { x: 0.81, y: 0.18 } },
+  'arrow_branch_ash_raw+arrow_stone_kniferiver_raw': { asset: 'arrow_stage2_ash_kniferiver', joint: { x: 0.81, y: 0.22 } },
+  'arrow_branch_dogwood_raw+arrow_stone_onondaga_raw': { asset: 'arrow_stage2_dogwood_onondaga', joint: { x: 0.83, y: 0.22 } },
+  'arrow_branch_dogwood_raw+arrow_stone_kniferiver_raw': { asset: 'arrow_stage2_dogwood_kniferiver', joint: { x: 0.83, y: 0.22 } },
 };
 
 /**
@@ -370,9 +337,12 @@ export const STAGE2_ART: Record<string, { asset: string; joint: { x: number; y: 
  */
 export const HISTORY_PHOTOS: Record<string, { asset: string; caption: string }[]> = {
   arrow: [
-    { asset: 'arrow_history_1', caption: '' },
-    { asset: 'arrow_history_2', caption: '' },
-    { asset: 'arrow_history_3', caption: '' },
+    { asset: 'arrow_history_1', caption: 'Chipped stone arrowheads found in southern Ontario.' },
+    { asset: 'arrow_history_2', caption: 'Stone points from northern Alberta, in the Royal Alberta Museum.' },
+    {
+      asset: 'arrow_history_3',
+      caption: 'Late Taltheilei stone points from the Northwest Territories and northern Saskatchewan, shown actual size.',
+    },
   ],
   adze: [
     {

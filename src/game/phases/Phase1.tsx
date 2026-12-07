@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import Lori from '@/components/Lori';
+import Portal from '@/components/Portal';
 import AssetImage from '@/components/AssetImage';
 import Float from '@/components/Float';
 import { useAsset } from '@/game/assets';
@@ -205,11 +206,8 @@ function ToolChoice({
         </g>
       </svg>
 
-      {/* floor shadow */}
-      <div
-        className="absolute rounded-[50%] pointer-events-none"
-        style={{ left: 720 - 240, top: 650, width: 480, height: 60, background: 'radial-gradient(closest-side, rgba(10,20,35,0.55), transparent)' }}
-      />
+      {/* the tool floats over a swirling portal */}
+      <Portal x={720} y={660} w={560} open zIndex={0} />
 
       {/* the tool */}
       <Float

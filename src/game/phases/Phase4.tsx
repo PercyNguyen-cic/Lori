@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Lori from '@/components/Lori';
 import AssetImage from '@/components/AssetImage';
-import Confetti from '@/components/Confetti';
+import Celebration, { Sunburst } from '@/components/Celebration';
 import Assembly, { useAssemblyLayout, CHIPPED } from '@/components/Assembly';
 import { Sound } from '@/game/sound';
 import { useAsset } from '@/game/assets';
@@ -31,6 +31,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
 
   useEffect(() => {
     const t = setTimeout(() => setShowButtons(true), 1500);
+    Sound.celebrate();
     return () => clearTimeout(t);
   }, []);
 
@@ -119,6 +120,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
       </div>
 
       {/* ── Right screen: the finished tool ── */}
+      <Sunburst x={RIGHT + 1020} y={490} />
       <Spotlights />
       <div className="absolute text-center" style={{ left: RIGHT, top: 70, width: SCREEN_WIDTH }}>
         <p className="text-4xl font-bold text-amber-200">You made it!</p>
@@ -140,7 +142,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
         </div>
       </div>
 
-      <Confetti count={150} />
+      <Celebration pedestal={{ x: RIGHT + 1020, y: 720 }} />
 
       {/* Lori in front, cheering */}
       <div style={{ position: 'absolute', inset: 0, zIndex: 45, pointerEvents: 'none' }}>

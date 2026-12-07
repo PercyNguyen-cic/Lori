@@ -18,6 +18,8 @@ export interface MaterialVariant {
    * centred on forageX/forageY.
    */
   forageBox?: { x: number; y: number; w: number; h: number };
+  /** Picture drawn in the forest if it differs from rawAsset (e.g. lying at an angle). */
+  forageAsset?: string;
   /** Handles only: picture used on the conveyor if different from rawAsset (e.g. stood upright). */
   workshopAsset?: string;
   /**

@@ -27,6 +27,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 | ✅ | `public/assets/characters/lori_talk.png` | Lori talking |
 |  | `public/assets/characters/lori_celebrate.png` | Lori celebrating |
 |  | `public/assets/characters/lori_drop.png` | Lori dropping in |
+| ✅ | `public/assets/characters/lori_head_talk.png` | Lori talking, head only (used when she is small and not flying) |
 
 ## Loading screen
 
@@ -68,15 +69,17 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/effects/portal.png` | Time portal (spins; seen from slightly above) |
+| ✅ | `public/assets/effects/portal.png` | Time portal, hand drawn, seen from slightly above (swirls) |
+| ✅ | `public/assets/effects/forage_portal_left.png` | Portal border around the forest — left arc |
+| ✅ | `public/assets/effects/forage_portal_right.png` | Portal border around the forest — right arc |
 
 ## Historical photos (museum screen, left)
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/history/arrow_history_1.jpg` | Arrow in use — historical photo 1 |
-|  | `public/assets/history/arrow_history_2.jpg` | Arrow in use — historical photo 2 |
-|  | `public/assets/history/arrow_history_3.jpg` | Arrow in use — historical photo 3 |
+| ✅ | `public/assets/history/arrow_history_1.jpg` | Arrow in use — historical photo 1 |
+| ✅ | `public/assets/history/arrow_history_2.jpg` | Arrow in use — historical photo 2 |
+| ✅ | `public/assets/history/arrow_history_3.jpg` | Arrow in use — historical photo 3 |
 | ✅ | `public/assets/history/adze_history_1.jpg` | Adze in use — historical photo 1 |
 | ✅ | `public/assets/history/adze_history_2.jpg` | Adze in use — historical photo 2 |
 | ✅ | `public/assets/history/adze_history_3.jpg` | Adze in use — historical photo 3 |
@@ -94,15 +97,29 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 
 | Have | File | What it is |
 |---|---|---|
-|  | `public/assets/tools/arrow_card.png` | Arrow card |
-|  | `public/assets/tools/arrow_branch_dogwood_raw.png` | Raw dogwood branch |
-|  | `public/assets/tools/arrow_branch_ash_raw.png` | Raw ash branch |
-|  | `public/assets/tools/arrow_stone_chert_raw.png` | Raw chert chunk |
-|  | `public/assets/tools/arrow_stone_chert_shaped.png` | Chipped chert point |
-|  | `public/assets/tools/arrow_stone_flint_raw.png` | Raw flint chunk |
-|  | `public/assets/tools/arrow_stone_flint_shaped.png` | Chipped flint point |
-|  | `public/assets/tools/arrow_feather_sinew.png` | Turkey feather + sinew |
-|  | `public/assets/tools/arrow_feather_cord.png` | Turkey feather + plant cordage |
+| ✅ | `public/assets/tools/arrow_card.png` | Arrow card (silhouette on the tool select screen) |
+| ✅ | `public/assets/tools/arrow_branch_dogwood_raw.png` | Red osier dogwood branch |
+| ✅ | `public/assets/tools/arrow_branch_dogwood_forage.png` | Red osier dogwood branch, lying in the forest |
+| ✅ | `public/assets/tools/arrow_branch_dogwood_workshop.png` | Red osier dogwood shaft, tilted to match stage 2 (conveyor) |
+| ✅ | `public/assets/tools/arrow_branch_ash_raw.png` | White ash branch |
+| ✅ | `public/assets/tools/arrow_branch_ash_forage.png` | White ash branch, lying in the forest |
+| ✅ | `public/assets/tools/arrow_branch_ash_workshop.png` | White ash shaft, tilted to match stage 2 (conveyor) |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_raw.png` | Onondaga chert — untouched (stage 1) |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_forage.png` | Onondaga chert, lying in the forest |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_chip1.png` | Onondaga chert — chip stage 2 |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_chip2.png` | Onondaga chert — chip stage 3 |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_chip3.png` | Onondaga chert — chip stage 4 |
+| ✅ | `public/assets/tools/arrow_stone_onondaga_shaped.png` | FINAL polished — Onondaga chert point (stage 5) |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_raw.png` | Knife River flint — untouched (stage 1) |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_forage.png` | Knife River flint, lying in the forest |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_chip1.png` | Knife River flint — chip stage 2 |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_chip2.png` | Knife River flint — chip stage 3 |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_chip3.png` | Knife River flint — chip stage 4 |
+| ✅ | `public/assets/tools/arrow_stone_kniferiver_shaped.png` | FINAL polished — Knife River flint point (stage 5) |
+| ✅ | `public/assets/tools/arrow_stage2_ash_onondaga.png` | Stage 2: white ash shaft + Onondaga chert point |
+| ✅ | `public/assets/tools/arrow_stage2_ash_kniferiver.png` | Stage 2: white ash shaft + Knife River flint point |
+| ✅ | `public/assets/tools/arrow_stage2_dogwood_onondaga.png` | Stage 2: red osier dogwood shaft + Onondaga chert point |
+| ✅ | `public/assets/tools/arrow_stage2_dogwood_kniferiver.png` | Stage 2: red osier dogwood shaft + Knife River flint point |
 |  | `public/assets/tools/arrow_final.png` | Completed arrow |
 
 ## Adze
@@ -122,8 +139,8 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 | ✅ | `public/assets/tools/adze_stone_greenstone_chip1.png` | Greenstone bit — chip stage 1 |
 | ✅ | `public/assets/tools/adze_stone_greenstone_chip2.png` | Greenstone bit — chip stage 2 |
 | ✅ | `public/assets/tools/adze_stone_greenstone_shaped.png` | FINAL chipped/polished — Ground greenstone bit |
-| ✅ | `public/assets/tools/adze_lashing_rawhide.png` | Wet rawhide lashing |
-| ✅ | `public/assets/tools/adze_lashing_spruce.png` | Spruce root lashing |
+| ✅ | `public/assets/tools/adze_lashing_rawhide.png` | Wet rawhide lashing (binding for every tool) |
+| ✅ | `public/assets/tools/adze_lashing_spruce.png` | Spruce root lashing (binding for every tool) |
 | ✅ | `public/assets/tools/adze_stage2_antler_basalt.png` | Stage 2: antler handle + basalt bit, put together |
 | ✅ | `public/assets/tools/adze_stage2_antler_greenstone.png` | Stage 2: antler handle + greenstone bit, put together |
 | ✅ | `public/assets/tools/adze_stage2_maple_basalt.png` | Stage 2: maple handle + basalt bit, put together |
@@ -141,6 +158,4 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 |  | `public/assets/tools/spear_prong_bone_shaped.png` | Carved bone prongs |
 |  | `public/assets/tools/spear_prong_antler_raw.png` | Raw antler prongs |
 |  | `public/assets/tools/spear_prong_antler_shaped.png` | Carved antler prongs |
-|  | `public/assets/tools/spear_cordage_milkweed.png` | Milkweed cordage + resin |
-|  | `public/assets/tools/spear_cordage_nettle.png` | Nettle cordage + resin |
 |  | `public/assets/tools/spear_final.png` | Completed fishing spear |

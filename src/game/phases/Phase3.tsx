@@ -126,6 +126,8 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
      Each tap shows the next one (falling back to the raw stone with its
      corners clipped off if that picture doesn't exist yet). */
   const stoneStages = [mat2.rawAsset, ...(mat2.chipStages ?? [])];
+  /** one tap per chip-stage picture, plus one for the final shape */
+  const tapsToShape = mat2.chipStages?.length ? mat2.chipStages.length + 1 : TAPS_TO_SHAPE;
   const stageIdx = shaped ? -1 : Math.min(tapCount, stoneStages.length - 1);
   const stoneKeys = shaped
     ? [mat2.shapedAsset, ...stoneStages.slice().reverse()].filter((k): k is string => Boolean(k))
@@ -194,7 +196,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
     later(() => setWobble(0), 140);
     const next = tapCount + 1;
     setTapCount(next);
-    if (next >= TAPS_TO_SHAPE) {
+    if (next >= tapsToShape) {
       setShaped(true);
       Sound.snap();
       later(
@@ -270,10 +272,8 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
       setBound(true);
       Sound.sparkle();
       setBurst({ x: toolXRef.current, y: TOOL_BOTTOM - 200, id: Date.now() });
-      later(() => {
-        Sound.fanfare();
-        onComplete(png);
-      }, 2200);
+      // the museum screen plays the big fanfare
+      later(() => onComplete(png), 2200);
     },
     [later, onComplete],
   );
@@ -282,13 +282,13 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   const loriMessage = !stoneReady
     ? `Welcome to my workshop! Here comes your ${mat2.variantLabel}!`
     : !shaped
-      ? `Tap the ${mat2.variantLabel} ${TAPS_TO_SHAPE} times to chip it into shape!`
+      ? `Tap the ${mat2.variantLabel} ${tapsToShape} times to chip it into shape!`
       : step === 'shape'
         ? station === 1 && !moving
           ? `Here comes your ${mat1.variantLabel}!`
           : 'Nice chipping! Off to the next station!'
         : step === 'attach' && !attached
-          ? `Drag your ${mat2.variantLabel} onto the glowing spot on the handle!`
+          ? `Drag your ${mat2.variantLabel} onto the glowing spot on the ${tool.id === 'arrow' ? 'shaft' : 'handle'}!`
           : step !== 'bind'
             ? 'Perfect fit! Off to the binding station!'
             : bound
@@ -455,7 +455,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
         >
           <span className="text-5xl font-extrabold text-white drop-shadow">TAP! </span>
           <span className="text-3xl font-bold text-amber-100">
-            {tapCount}/{TAPS_TO_SHAPE}
+            {tapCount}/{tapsToShape}
           </span>
         </div>
       )}

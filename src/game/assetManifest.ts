@@ -14,6 +14,7 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   lori_talk: { path: '/assets/characters/lori_talk.png', label: 'Lori talking' },
   lori_celebrate: { path: '/assets/characters/lori_celebrate.png', label: 'Lori celebrating' },
   lori_drop: { path: '/assets/characters/lori_drop.png', label: 'Lori dropping in' },
+  lori_head_talk: { path: '/assets/characters/lori_head_talk.png', label: 'Lori talking, head only (used when she is small and not flying)' },
 
   // ---- Loading screen ----
 
@@ -43,7 +44,9 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   menu_play: { path: '/assets/menu/menu_play.png', label: 'Play button' },
 
   // ---- Effects ----
-  portal: { path: '/assets/effects/portal.png', label: 'Time portal (spins; seen from slightly above)' },
+  portal: { path: '/assets/effects/portal.png', label: 'Time portal, hand drawn, seen from slightly above (swirls)' },
+  forage_portal_left: { path: '/assets/effects/forage_portal_left.png', label: 'Portal border around the forest — left arc' },
+  forage_portal_right: { path: '/assets/effects/forage_portal_right.png', label: 'Portal border around the forest — right arc' },
 
   // ---- Historical photos (museum screen, left) ----
   arrow_history_1: { path: '/assets/history/arrow_history_1.jpg', label: 'Arrow in use — historical photo 1' },
@@ -60,15 +63,29 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   conveyor_strip: { path: '/assets/tools/conveyor_strip.png', label: 'Conveyor belt strip' },
 
   // ---- Arrow ----
-  arrow_card: { path: '/assets/tools/arrow_card.png', label: 'Arrow card' },
-  arrow_branch_dogwood_raw: { path: '/assets/tools/arrow_branch_dogwood_raw.png', label: 'Raw dogwood branch' },
-  arrow_branch_ash_raw: { path: '/assets/tools/arrow_branch_ash_raw.png', label: 'Raw ash branch' },
-  arrow_stone_chert_raw: { path: '/assets/tools/arrow_stone_chert_raw.png', label: 'Raw chert chunk' },
-  arrow_stone_chert_shaped: { path: '/assets/tools/arrow_stone_chert_shaped.png', label: 'Chipped chert point' },
-  arrow_stone_flint_raw: { path: '/assets/tools/arrow_stone_flint_raw.png', label: 'Raw flint chunk' },
-  arrow_stone_flint_shaped: { path: '/assets/tools/arrow_stone_flint_shaped.png', label: 'Chipped flint point' },
-  arrow_feather_sinew: { path: '/assets/tools/arrow_feather_sinew.png', label: 'Turkey feather + sinew' },
-  arrow_feather_cord: { path: '/assets/tools/arrow_feather_cord.png', label: 'Turkey feather + plant cordage' },
+  arrow_card: { path: '/assets/tools/arrow_card.png', label: 'Arrow card (silhouette on the tool select screen)' },
+  arrow_branch_dogwood_raw: { path: '/assets/tools/arrow_branch_dogwood_raw.png', label: 'Red osier dogwood branch' },
+  arrow_branch_dogwood_forage: { path: '/assets/tools/arrow_branch_dogwood_forage.png', label: 'Red osier dogwood branch, lying in the forest' },
+  arrow_branch_dogwood_workshop: { path: '/assets/tools/arrow_branch_dogwood_workshop.png', label: 'Red osier dogwood shaft, tilted to match stage 2 (conveyor)' },
+  arrow_branch_ash_raw: { path: '/assets/tools/arrow_branch_ash_raw.png', label: 'White ash branch' },
+  arrow_branch_ash_forage: { path: '/assets/tools/arrow_branch_ash_forage.png', label: 'White ash branch, lying in the forest' },
+  arrow_branch_ash_workshop: { path: '/assets/tools/arrow_branch_ash_workshop.png', label: 'White ash shaft, tilted to match stage 2 (conveyor)' },
+  arrow_stone_onondaga_raw: { path: '/assets/tools/arrow_stone_onondaga_raw.png', label: 'Onondaga chert — untouched (stage 1)' },
+  arrow_stone_onondaga_forage: { path: '/assets/tools/arrow_stone_onondaga_forage.png', label: 'Onondaga chert, lying in the forest' },
+  arrow_stone_onondaga_chip1: { path: '/assets/tools/arrow_stone_onondaga_chip1.png', label: 'Onondaga chert — chip stage 2' },
+  arrow_stone_onondaga_chip2: { path: '/assets/tools/arrow_stone_onondaga_chip2.png', label: 'Onondaga chert — chip stage 3' },
+  arrow_stone_onondaga_chip3: { path: '/assets/tools/arrow_stone_onondaga_chip3.png', label: 'Onondaga chert — chip stage 4' },
+  arrow_stone_onondaga_shaped: { path: '/assets/tools/arrow_stone_onondaga_shaped.png', label: 'FINAL polished — Onondaga chert point (stage 5)' },
+  arrow_stone_kniferiver_raw: { path: '/assets/tools/arrow_stone_kniferiver_raw.png', label: 'Knife River flint — untouched (stage 1)' },
+  arrow_stone_kniferiver_forage: { path: '/assets/tools/arrow_stone_kniferiver_forage.png', label: 'Knife River flint, lying in the forest' },
+  arrow_stone_kniferiver_chip1: { path: '/assets/tools/arrow_stone_kniferiver_chip1.png', label: 'Knife River flint — chip stage 2' },
+  arrow_stone_kniferiver_chip2: { path: '/assets/tools/arrow_stone_kniferiver_chip2.png', label: 'Knife River flint — chip stage 3' },
+  arrow_stone_kniferiver_chip3: { path: '/assets/tools/arrow_stone_kniferiver_chip3.png', label: 'Knife River flint — chip stage 4' },
+  arrow_stone_kniferiver_shaped: { path: '/assets/tools/arrow_stone_kniferiver_shaped.png', label: 'FINAL polished — Knife River flint point (stage 5)' },
+  arrow_stage2_ash_onondaga: { path: '/assets/tools/arrow_stage2_ash_onondaga.png', label: 'Stage 2: white ash shaft + Onondaga chert point' },
+  arrow_stage2_ash_kniferiver: { path: '/assets/tools/arrow_stage2_ash_kniferiver.png', label: 'Stage 2: white ash shaft + Knife River flint point' },
+  arrow_stage2_dogwood_onondaga: { path: '/assets/tools/arrow_stage2_dogwood_onondaga.png', label: 'Stage 2: red osier dogwood shaft + Onondaga chert point' },
+  arrow_stage2_dogwood_kniferiver: { path: '/assets/tools/arrow_stage2_dogwood_kniferiver.png', label: 'Stage 2: red osier dogwood shaft + Knife River flint point' },
   arrow_final: { path: '/assets/tools/arrow_final.png', label: 'Completed arrow' },
 
   // ---- Adze ----
@@ -85,8 +102,8 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   adze_stone_greenstone_chip1: { path: '/assets/tools/adze_stone_greenstone_chip1.png', label: 'Greenstone bit — chip stage 1' },
   adze_stone_greenstone_chip2: { path: '/assets/tools/adze_stone_greenstone_chip2.png', label: 'Greenstone bit — chip stage 2' },
   adze_stone_greenstone_shaped: { path: '/assets/tools/adze_stone_greenstone_shaped.png', label: 'FINAL chipped/polished — Ground greenstone bit' },
-  adze_lashing_rawhide: { path: '/assets/tools/adze_lashing_rawhide.png', label: 'Wet rawhide lashing' },
-  adze_lashing_spruce: { path: '/assets/tools/adze_lashing_spruce.png', label: 'Spruce root lashing' },
+  adze_lashing_rawhide: { path: '/assets/tools/adze_lashing_rawhide.png', label: 'Wet rawhide lashing (binding for every tool)' },
+  adze_lashing_spruce: { path: '/assets/tools/adze_lashing_spruce.png', label: 'Spruce root lashing (binding for every tool)' },
   adze_stage2_antler_basalt: { path: '/assets/tools/adze_stage2_antler_basalt.png', label: 'Stage 2: antler handle + basalt bit, put together' },
   adze_stage2_antler_greenstone: { path: '/assets/tools/adze_stage2_antler_greenstone.png', label: 'Stage 2: antler handle + greenstone bit, put together' },
   adze_stage2_maple_basalt: { path: '/assets/tools/adze_stage2_maple_basalt.png', label: 'Stage 2: maple handle + basalt bit, put together' },
@@ -101,8 +118,6 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   spear_prong_bone_shaped: { path: '/assets/tools/spear_prong_bone_shaped.png', label: 'Carved bone prongs' },
   spear_prong_antler_raw: { path: '/assets/tools/spear_prong_antler_raw.png', label: 'Raw antler prongs' },
   spear_prong_antler_shaped: { path: '/assets/tools/spear_prong_antler_shaped.png', label: 'Carved antler prongs' },
-  spear_cordage_milkweed: { path: '/assets/tools/spear_cordage_milkweed.png', label: 'Milkweed cordage + resin' },
-  spear_cordage_nettle: { path: '/assets/tools/spear_cordage_nettle.png', label: 'Nettle cordage + resin' },
   spear_final: { path: '/assets/tools/spear_final.png', label: 'Completed fishing spear' },
 };
 

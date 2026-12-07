@@ -72,6 +72,67 @@ function noiseBurst(duration: number, gain = 0.2, filterFreq = 2000): void {
   src.start(t0);
 }
 
+/** A bright brass-ish note: two detuned saws through a filter that opens on the attack. */
+function brass(freq: number, delay: number, duration: number, gain = 0.12): void {
+  const ac = getCtx();
+  const t0 = ac.currentTime + delay;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 2;
+  filter.frequency.setValueAtTime(500, t0);
+  filter.frequency.linearRampToValueAtTime(3200, t0 + 0.06);
+  filter.frequency.exponentialRampToValueAtTime(1400, t0 + duration);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.03);
+  g.gain.setValueAtTime(gain * 0.8, t0 + duration * 0.7);
+  g.gain.linearRampToValueAtTime(0, t0 + duration + 0.12);
+  filter.connect(g);
+  g.connect(ac.destination);
+  for (const det of [-7, 7]) {
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t0);
+    o.detune.setValueAtTime(det, t0);
+    // a little vibrato on long notes
+    if (duration > 0.4) {
+      const lfo = ac.createOscillator();
+      const depth = ac.createGain();
+      lfo.frequency.value = 5.5;
+      depth.gain.value = 9;
+      lfo.connect(depth);
+      depth.connect(o.detune);
+      lfo.start(t0 + 0.25);
+      lfo.stop(t0 + duration + 0.2);
+    }
+    o.connect(filter);
+    o.start(t0);
+    o.stop(t0 + duration + 0.2);
+  }
+}
+
+/** Filtered noise hit (snare roll strokes, cymbal crash). */
+function noiseHit(delay: number, duration: number, gain: number, type: BiquadFilterType, freq: number): void {
+  const ac = getCtx();
+  const t0 = ac.currentTime + delay;
+  const frames = Math.floor(ac.sampleRate * duration);
+  const buffer = ac.createBuffer(1, frames, ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const filter = ac.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = freq;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(ac.destination);
+  src.start(t0);
+}
+
 export const Sound = {
   /** clock tick for the time-travel loading screen; `pitch` 0..1 rises as it speeds up */
   tick(pitch = 0) {
@@ -117,6 +178,26 @@ export const Sound = {
 
   whoosh() {
     noiseBurst(0.3, 0.1, 800);
+  },
+
+  /** The museum reveal: a snare roll, then a brass "ta-da-da-DAAA!" with a cymbal crash and confetti pops. */
+  celebrate() {
+    const ROLL = 0.9;
+    for (let t = 0; t < ROLL; t += 0.04) noiseHit(t, 0.05, 0.05 + (t / ROLL) * 0.12, 'bandpass', 1800);
+    // ta - da - da - DAAA
+    const midiF = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
+    const T = ROLL + 0.05;
+    brass(midiF(67), T, 0.13);
+    brass(midiF(72), T + 0.16, 0.13);
+    brass(midiF(76), T + 0.32, 0.13);
+    [72, 76, 79, 84].forEach((n) => brass(midiF(n), T + 0.5, 1.1, 0.075));
+    noiseHit(T + 0.5, 1.8, 0.16, 'highpass', 6000); // crash
+    noiseHit(T + 0.5, 0.25, 0.3, 'lowpass', 150); // kick
+    // confetti cannon pops
+    [0.47, 0.52].forEach((d) => noiseHit(T + d, 0.12, 0.25, 'bandpass', 900));
+    [1568, 2093, 2637, 3136].forEach((f, i) =>
+      tone({ freq: f, duration: 0.18, type: 'sine', gain: 0.07, delay: T + 0.7 + i * 0.07 }),
+    );
   },
 
   prompt() {
