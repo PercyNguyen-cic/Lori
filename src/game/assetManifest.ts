@@ -21,6 +21,7 @@ export const ASSET_MANIFEST: Record<string, AssetEntry> = {
   // ---- Backgrounds ----
   bg_attract: { path: '/assets/menu/menu_background.jpg', label: 'Background behind the greeting & tool select (same as the menu background)' },
   bg_forest: { path: '/assets/backgrounds/bg_forest.jpg', label: 'Forest / riverbed landscape (material selection)' },
+  bg_forest_arrow: { path: '/assets/backgrounds/bg_forest_arrow.jpg', label: 'Forest for the arrow (material selection; falls back to bg_forest)' },
   bg_conveyor: { path: '/assets/backgrounds/bg_conveyor.png', label: 'Conveyor belt workshop' },
   bg_museum: { path: '/assets/backgrounds/bg_museum.png', label: 'Museum display room' },
   bg_goodbye: { path: '/assets/backgrounds/bg_goodbye.png', label: 'Goodbye screen background' },

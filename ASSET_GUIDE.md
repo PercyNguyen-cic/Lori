@@ -40,6 +40,7 @@ The game swaps out each colour-coded placeholder as soon as its file exists — 
 |---|---|---|
 | ✅ | `public/assets/menu/menu_background.jpg` | Background behind the greeting & tool select (same as the menu background) |
 | ✅ | `public/assets/backgrounds/bg_forest.jpg` | Forest / riverbed landscape (material selection) |
+| ✅ | `public/assets/backgrounds/bg_forest_arrow.jpg` | Forest for the arrow (material selection; falls back to bg_forest) |
 |  | `public/assets/backgrounds/bg_conveyor.png` | Conveyor belt workshop |
 |  | `public/assets/backgrounds/bg_museum.png` | Museum display room |
 |  | `public/assets/backgrounds/bg_goodbye.png` | Goodbye screen background |

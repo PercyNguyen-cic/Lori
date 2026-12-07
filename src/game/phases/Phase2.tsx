@@ -271,7 +271,8 @@ export function Forage({ tool, onComplete }: ForageProps) {
       }}
     >
       <AssetImage
-        assetKey="bg_forest"
+        assetKey={`bg_forest_${tool.id}`}
+        fallbackKey="bg_forest"
         className="absolute inset-0 w-full h-full object-cover"
         showLabel={false}
       />

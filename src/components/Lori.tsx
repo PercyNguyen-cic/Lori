@@ -78,6 +78,8 @@ export function splitMessage(text: string, max = PAGE_CHARS): string[] {
 
 
 const INK = '#3b2a1e';
+/** Lori's full size (the introduction); she grows back to this whenever she flies */
+const FULL_SIZE = 540;
 
 /**
  * Lori, the time-traveling beetle mascot. She hovers in a gentle figure-8
@@ -89,7 +91,7 @@ export default function Lori({
   message,
   x = 80,
   y = 400,
-  size = 540,
+  size = FULL_SIZE,
   bubble = 'above',
   chimeOnChange = true,
   bigFly = false,
@@ -182,7 +184,11 @@ export default function Lori({
       if (Math.abs(dx) > 600) Sound.whoosh();
     }, TAKEOFF_MS);
     const settle = setTimeout(() => setLean(0), TAKEOFF_MS + LORI_FLIGHT_MS * 0.6);
-    const land = setTimeout(() => setFlying(false), TAKEOFF_MS + LORI_FLIGHT_MS);
+    const land = setTimeout(() => {
+      setFlying(false);
+      // the bubble pops back up once she's there
+      setBounceId((b) => b + 1);
+    }, TAKEOFF_MS + LORI_FLIGHT_MS);
     return () => {
       clearTimeout(go);
       clearTimeout(settle);
@@ -220,6 +226,17 @@ export default function Lori({
       }}
     >
       {text && (
+        // while she flies the bubble ducks away, then pops back up when she lands
+        <div
+          className="shrink-0"
+          style={{
+            transform: flying ? 'scale(0)' : 'none',
+            opacity: flying ? 0 : 1,
+            transition: flying ? 'transform 0.22s ease-in, opacity 0.22s ease-in' : 'none',
+            transformOrigin: bubble === 'right' ? 'left center' : bubble === 'left' ? 'right center' : 'bottom left',
+            pointerEvents: flying ? 'none' : undefined,
+          }}
+        >
         <div
           key={bounceId}
           onPointerDown={nextPage}
@@ -281,6 +298,7 @@ export default function Lori({
           </div>
           <BubbleTail side={bubble} />
         </div>
+        </div>
       )}
 
       {/* Lori sprite — floating, hopping when she speaks, twirling before she flies */}
@@ -294,7 +312,15 @@ export default function Lori({
           order: bubble === 'right' ? -1 : undefined,
         }}
       >
-        {takeoffId > 0 && <TakeoffStars key={takeoffId} size={size} />}
+        {takeoffId > 0 && <TakeoffStars key={takeoffId} size={Math.max(size, flying ? FULL_SIZE : 0)} />}
+        {/* when small, she grows back to her full size to fly */}
+        <div
+          className="w-full h-full"
+          style={{
+            transform: flying && size < FULL_SIZE ? `scale(${FULL_SIZE / size})` : 'none',
+            transition: 'transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)',
+          }}
+        >
         <div key={`t${takeoffId}`} className={takeoffId > 0 ? 'anim-lori-takeoff w-full h-full' : 'w-full h-full'}>
           <div key={hopId} className="anim-lori-hop w-full h-full">
             {pose === 'drop' ? (
@@ -317,6 +343,7 @@ export default function Lori({
               </Float>
             )}
           </div>
+        </div>
         </div>
       </div>
     </div>
