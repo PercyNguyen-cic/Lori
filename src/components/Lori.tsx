@@ -78,8 +78,10 @@ export function splitMessage(text: string, max = PAGE_CHARS): string[] {
 
 
 const INK = '#3b2a1e';
-/** Lori's full size (the introduction); she grows back to this whenever she flies */
+/** Lori's full size (the introduction) */
 const FULL_SIZE = 540;
+/** moves shorter than this (stage px) just slide, with no takeoff */
+const MIN_MOVE = 40;
 
 /**
  * Lori, the time-traveling beetle mascot. She hovers in a gentle figure-8
@@ -98,9 +100,21 @@ export default function Lori({
   onLastPage,
   nextSignal = 0,
 }: LoriProps) {
-  const sig = Array.isArray(message) ? message.join('\u0000') : (message ?? '');
+  /* Where she is / whether she's flying (declared first: the bubble depends on it). */
+  const [pos, setPos] = useState({ x, y });
+  /** true from takeoff until she lands */
+  const [flying, setFlying] = useState(false);
+  /** she's been sent somewhere new but hasn't taken off yet (this very render) */
+  const aboutToFly = Math.abs(x - pos.x) >= MIN_MOVE || Math.abs(y - pos.y) >= MIN_MOVE;
+  const away = flying || aboutToFly;
+  /* Whatever she's told to say while she's on her way waits until she lands,
+     so the new words never show up on the old screen or mid-flight. */
+  const settledMessage = useRef(message);
+  if (!away) settledMessage.current = message;
+  const said = settledMessage.current;
+  const sig = Array.isArray(said) ? said.join('\u0000') : (said ?? '');
   const pages = useMemo(
-    () => (Array.isArray(message) ? message : message ? [message] : []).flatMap((m) => splitMessage(m)),
+    () => (Array.isArray(said) ? said : said ? [said] : []).flatMap((m) => splitMessage(m)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sig],
   );
@@ -164,14 +178,11 @@ export default function Lori({
   }
 
   /* Moving: twinkle and loop on the spot first (so eyes find her), then fly. */
-  const [pos, setPos] = useState({ x, y });
   const [takeoffId, setTakeoffId] = useState(0);
-  /** true from takeoff until she lands: always her full body while flying */
-  const [flying, setFlying] = useState(false);
   useEffect(() => {
     const dx = x - pos.x;
     const dy = y - pos.y;
-    if (Math.abs(dx) < 40 && Math.abs(dy) < 40) {
+    if (Math.abs(dx) < MIN_MOVE && Math.abs(dy) < MIN_MOVE) {
       setPos({ x, y });
       return;
     }
@@ -207,9 +218,8 @@ export default function Lori({
           : 'lori_talk';
 
   const compact = size < 400;
-  // small and talking (not flying): just her head, so it reads at that size
-  const headOnly = compact && Boolean(text) && !flying && pose !== 'drop' && pose !== 'celebrate';
-  const spriteKey = headOnly ? 'lori_head_talk' : assetKey;
+  // (the head-only talking sprite, 'lori_head_talk', is kept in the manifest but not used for now)
+  const spriteKey = assetKey;
   const flex = bubble === 'above' ? 'flex-col items-start' : 'flex-row items-center';
   const width = compact ? 600 : 660;
   const fontSize = compact ? '2.3rem' : '2.8rem';
@@ -230,11 +240,11 @@ export default function Lori({
         <div
           className="shrink-0"
           style={{
-            transform: flying ? 'scale(0)' : 'none',
-            opacity: flying ? 0 : 1,
-            transition: flying ? 'transform 0.22s ease-in, opacity 0.22s ease-in' : 'none',
+            transform: away ? 'scale(0)' : 'none',
+            opacity: away ? 0 : 1,
+            transition: away ? 'transform 0.22s ease-in, opacity 0.22s ease-in' : 'none',
             transformOrigin: bubble === 'right' ? 'left center' : bubble === 'left' ? 'right center' : 'bottom left',
-            pointerEvents: flying ? 'none' : undefined,
+            pointerEvents: away ? 'none' : undefined,
           }}
         >
         <div
@@ -312,15 +322,7 @@ export default function Lori({
           order: bubble === 'right' ? -1 : undefined,
         }}
       >
-        {takeoffId > 0 && <TakeoffStars key={takeoffId} size={Math.max(size, flying ? FULL_SIZE : 0)} />}
-        {/* when small, she grows back to her full size to fly */}
-        <div
-          className="w-full h-full"
-          style={{
-            transform: flying && size < FULL_SIZE ? `scale(${FULL_SIZE / size})` : 'none',
-            transition: 'transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1)',
-          }}
-        >
+        {takeoffId > 0 && <TakeoffStars key={takeoffId} size={size} />}
         <div key={`t${takeoffId}`} className={takeoffId > 0 ? 'anim-lori-takeoff w-full h-full' : 'w-full h-full'}>
           <div key={hopId} className="anim-lori-hop w-full h-full">
             {pose === 'drop' ? (
@@ -337,13 +339,10 @@ export default function Lori({
                 ySecs={bigFly ? 3.1 : 2.6}
                 rotSecs={bigFly ? 5.3 : 4.4}
               >
-                <div key={spriteKey} className="w-full h-full anim-snap-in">
-                  <AssetImage assetKey={spriteKey} fallbackKey={[assetKey, 'lori_talk']} className="w-full h-full object-contain" showLabel={false} />
-                </div>
+                <AssetImage assetKey={spriteKey} fallbackKey="lori_talk" className="w-full h-full object-contain" showLabel={false} />
               </Float>
             )}
           </div>
-        </div>
         </div>
       </div>
     </div>
