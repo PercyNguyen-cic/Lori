@@ -75,6 +75,8 @@ function loriSpot(screen: number, boxes: Box[]) {
   const sp = clear ?? LORI_SPOTS[0];
   return { x: ox + sp.x, y: sp.y };
 }
+/** how long Lori's last sentence about a picked piece stays up before she moves on */
+const HOLD_AFTER_LAST_MS = 4000;
 const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WIDTH)));
 
 /** Fit a sprite box inside the bag slot's picture area, keeping its shape. */
@@ -108,6 +110,11 @@ export function Forage({ tool, onComplete }: ForageProps) {
   /** which of Lori's messages she has finished saying (glow / buttons wait for it) */
   const [doneTalking, setDoneTalking] = useState('');
   const [nextSignal, setNextSignal] = useState(0);
+  /**
+   * After a pick, Lori stays on that screen and finishes telling the child
+   * about the piece before the screen goes dark and she flies to the next one.
+   */
+  const [holdScreen, setHoldScreen] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
   const flightId = useRef(0);
 
@@ -192,6 +199,8 @@ export function Forage({ tool, onComplete }: ForageProps) {
     setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
     setLastAction('pick');
     setLastPick(opt.variant);
+    const bagFull = tool.materials.every((m) => m.id === opt.materialId || chosen[m.id]);
+    setHoldScreen(bagFull ? null : screenOf(opt.box.x + opt.box.w / 2));
   }
 
   function tapReturn(materialId: string) {
@@ -203,6 +212,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
     setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
     setLastAction('return');
     setLastPick(null);
+    setHoldScreen(null);
   }
 
   const count = Object.keys(chosen).length;
@@ -231,15 +241,19 @@ export function Forage({ tool, onComplete }: ForageProps) {
   const matScreen = tool.materials.map((m) =>
     screenOf(options.filter((o) => o.materialId === m.id).reduce((a, o) => a + o.box.x + o.box.w / 2, 0) / 2),
   );
-  const focusAll = full || activeIdx < 0 || leaving;
-  const lit = (screen: number) => focusAll || matScreen[activeIdx] === screen;
+  const holding = holdScreen !== null && !full && !leaving;
+  const focusAll = !holding && (full || activeIdx < 0 || leaving);
+  const lit = (screen: number) => (holding ? screen === holdScreen : focusAll || matScreen[activeIdx] === screen);
   const activeMat = activeIdx >= 0 ? tool.materials[activeIdx] : null;
   const pickPrompt = activeMat ? `Now pick ONE ${activeMat.noun}. Choose one of the two!` : '';
 
   const loriMessage: string[] = leaving
     ? ['Into my time portal! Off to the workshop!']
-    : [
-        ...(lastPick ? [`${lastPick.label}! ${lastPick.loriSays ?? 'Great choice!'}`] : []),
+    : holding && lastPick
+      ? [`${lastPick.label}! ${lastPick.loriSays ?? 'Great choice!'}`]
+      : [
+        // (other picks were already explained while she held on their screen)
+        ...(lastPick && full ? [`${lastPick.label}! ${lastPick.loriSays ?? 'Great choice!'}`] : []),
         ...(full
           ? [
               confirm === 'ask'
@@ -254,9 +268,17 @@ export function Forage({ tool, onComplete }: ForageProps) {
                 ? [pickPrompt]
                 : []),
       ];
-  const loriScreenNow = focusAll ? loriScreen : matScreen[activeIdx];
+  const loriScreenNow = holding ? (holdScreen ?? 0) : focusAll ? loriScreen : matScreen[activeIdx];
   const loriSig = loriMessage.join('|');
   const loriDone = doneTalking === loriSig;
+
+  // Lori's on her last sentence about the piece: give the child time to read
+  // it, then move on (a tap moves on straight away).
+  useEffect(() => {
+    if (!holding || !loriDone) return;
+    const t = window.setTimeout(() => setHoldScreen(null), HOLD_AFTER_LAST_MS);
+    return () => clearTimeout(t);
+  }, [holding, loriDone]);
   const spot = loriSpot(
     loriScreenNow,
     options.map((o) => o.box),
@@ -266,8 +288,10 @@ export function Forage({ tool, onComplete }: ForageProps) {
     <div
       className="absolute inset-0 anim-wipe-in select-none"
       onPointerDown={(e) => {
-        // tapping empty forest turns Lori's pages
-        if (!(e.target as HTMLElement).closest('button')) setNextSignal((n) => n + 1);
+        // tapping empty forest turns Lori's pages (or, on her last one, moves on)
+        if ((e.target as HTMLElement).closest('button')) return;
+        if (holding && loriDone) setHoldScreen(null);
+        else setNextSignal((n) => n + 1);
       }}
     >
       <AssetImage
@@ -316,7 +340,7 @@ export function Forage({ tool, onComplete }: ForageProps) {
       ))}
 
       {/* What to do on this screen */}
-      {activeMat && !full && !leaving && (
+      {activeMat && !full && !leaving && !holding && (
         <div
           key={activeMat.id}
           className="absolute anim-bubble-bounce flex flex-col items-center text-center rounded-[2rem] px-10 py-3"
