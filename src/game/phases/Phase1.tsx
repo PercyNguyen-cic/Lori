@@ -146,7 +146,7 @@ export function Select({ onSelect }: SelectProps) {
         />
       ))}
 
-      <Lori pose="wave" message="Tap a tool to start building!" x={30} y={14} size={230} bubble="right" />
+      <Lori pose="wave" message="Tap a tool to start building!" x={30} y={40} size={230} bubble="right" />
     </div>
   );
 }

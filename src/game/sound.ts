@@ -111,6 +111,24 @@ function brass(freq: number, delay: number, duration: number, gain = 0.12): void
   }
 }
 
+/** A tone that glides from one pitch to another. */
+function sweep(from: number, to: number, duration: number, type: OscillatorType, gain: number, delay = 0): void {
+  const ac = getCtx();
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t0);
+  o.frequency.exponentialRampToValueAtTime(to, t0 + duration);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain, t0 + 0.02);
+  g.gain.linearRampToValueAtTime(0, t0 + duration);
+  o.connect(g);
+  g.connect(ac.destination);
+  o.start(t0);
+  o.stop(t0 + duration + 0.05);
+}
+
 /** Filtered noise hit (snare roll strokes, cymbal crash). */
 function noiseHit(delay: number, duration: number, gain: number, type: BiquadFilterType, freq: number): void {
   const ac = getCtx();
@@ -178,6 +196,24 @@ export const Sound = {
 
   whoosh() {
     noiseBurst(0.3, 0.1, 800);
+  },
+
+  /** The time portal opening: a rising shimmer over a low hum. */
+  portalOpen() {
+    sweep(70, 140, 1.6, 'sawtooth', 0.05);
+    sweep(300, 1200, 0.9, 'sine', 0.08);
+    noiseHit(0, 1.2, 0.08, 'bandpass', 600);
+  },
+
+  /** A piece jumping out of the bag. */
+  boing() {
+    sweep(260, 760, 0.18, 'square', 0.06);
+  },
+
+  /** A piece being sucked into the portal. */
+  slurp() {
+    sweep(1100, 140, 0.4, 'sine', 0.14);
+    noiseHit(0, 0.35, 0.08, 'bandpass', 1500);
   },
 
   /** The museum reveal: a snare roll, then a brass "ta-da-da-DAAA!" with a cymbal crash and confetti pops. */

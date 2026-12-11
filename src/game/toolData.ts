@@ -337,8 +337,8 @@ export const STAGE2_ART: Record<string, { asset: string; joint: { x: number; y: 
  */
 export const HISTORY_PHOTOS: Record<string, { asset: string; caption: string }[]> = {
   arrow: [
-    { asset: 'arrow_history_1', caption: 'Chipped stone arrowheads found in southern Ontario.' },
-    { asset: 'arrow_history_2', caption: 'Stone points from northern Alberta, in the Royal Alberta Museum.' },
+    { asset: 'arrow_history_1', caption: 'A hunter in the Arctic drawing a bow and arrow. (The Canadian Encyclopedia)' },
+    { asset: 'arrow_history_2', caption: 'Chipped stone arrowheads found in southern Ontario.' },
     {
       asset: 'arrow_history_3',
       caption: 'Late Taltheilei stone points from the Northwest Territories and northern Saskatchewan, shown actual size.',

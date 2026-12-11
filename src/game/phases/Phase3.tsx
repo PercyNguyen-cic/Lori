@@ -350,7 +350,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
               station === i && !moving ? 'bg-amber-500/90 border-amber-200' : 'bg-slate-900/80 border-white/20'
             }`}
           >
-            <span className="text-3xl font-extrabold text-white">
+            <span className="text-[2.4rem] font-extrabold text-white">
               Station {i + 1}: {label}
             </span>
           </div>
@@ -516,7 +516,7 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
         pose={bound ? 'celebrate' : 'talk'}
         message={loriMessage}
         x={STATION_X[station] - 400}
-        y={12}
+        y={40}
         size={LORI_SIZE}
         bubble="right"
         bigFly={bound}

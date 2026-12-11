@@ -80,17 +80,17 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
       >
         <h2 className="text-6xl font-extrabold text-slate-800 text-center leading-tight">{tool.name}</h2>
         <p className="text-3xl text-amber-600 font-bold mt-2">{tool.originRegion}</p>
-        <p className="text-[1.9rem] text-slate-700 leading-snug text-center mt-5">{tool.summary}</p>
+        <p className="text-[2.1rem] text-slate-700 leading-snug text-center mt-4">{tool.summary}</p>
 
-        <p className="text-2xl font-extrabold text-slate-500 uppercase tracking-widest mt-7">Your materials</p>
+        <p className="text-[1.9rem] font-extrabold text-slate-500 uppercase tracking-widest mt-6">Your materials</p>
         <div className="flex justify-center gap-6 mt-3">
           {tool.materials.map((m, i) => (
             <MaterialCard key={m.id} mat={m} isStone={i === 1} />
           ))}
         </div>
 
-        <div className="rounded-2xl bg-amber-50 border-4 border-amber-200 px-6 py-4 mt-6 w-full">
-          <p className="text-2xl text-slate-700 leading-snug text-center italic">{tool.originFact}</p>
+        <div className="rounded-2xl bg-amber-50 border-4 border-amber-200 px-6 py-3 mt-5 w-full">
+          <p className="text-[1.9rem] text-slate-700 leading-snug text-center italic">{tool.originFact}</p>
         </div>
 
         <div className="flex-1" />
@@ -138,7 +138,7 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
           style={{ width: 480, height: 300 }}
         >
           <p className="text-4xl font-extrabold text-stone-700">{tool.shortName}</p>
-          <p className="text-2xl text-stone-600 mt-1">{tool.originRegion}</p>
+          <p className="text-[1.9rem] font-semibold text-stone-700 mt-1">{tool.originRegion}</p>
         </div>
       </div>
 
@@ -233,7 +233,7 @@ function HistoryPhoto({ assetKey, caption, index }: { assetKey: string; caption:
           <AssetImage assetKey={assetKey} category="stone" className="w-full h-full" />
         )}
       </div>
-      <p className={`mt-3 text-xl leading-snug text-center ${caption ? 'text-stone-700' : 'text-stone-400 italic'}`} style={{ minHeight: 64 }}>
+      <p className={`mt-3 text-[1.75rem] font-semibold leading-snug text-center ${caption ? 'text-stone-800' : 'text-stone-400 italic'}`} style={{ minHeight: 100 }}>
         {caption || 'Caption + photo credit — add in HISTORY_PHOTOS (toolData.ts)'}
       </p>
     </div>
@@ -247,7 +247,7 @@ function MaterialCard({ mat, isStone }: { mat: ResolvedMaterial; isStone: boolea
   const chipped = isStone && art.asset && art.asset.key !== mat.shapedAsset;
   return (
     <div className="flex flex-col items-center rounded-3xl bg-slate-100 border-4 border-slate-200 p-4" style={{ width: 360 }}>
-      <div style={{ width: 260, height: 240 }} className="flex items-center justify-center">
+      <div style={{ width: 260, height: 170 }} className="flex items-center justify-center">
         <AssetImage
           assetKey={keys[0]}
           fallbackKey={keys.slice(1)}
@@ -258,7 +258,7 @@ function MaterialCard({ mat, isStone }: { mat: ResolvedMaterial; isStone: boolea
         />
       </div>
       <span className="text-[2rem] font-extrabold text-slate-800 mt-2 text-center leading-tight">{mat.variantLabel}</span>
-      <span className="text-xl font-bold text-slate-500 text-center leading-tight mt-1">{mat.label}</span>
+      <span className="text-[1.6rem] font-bold text-slate-500 text-center leading-tight mt-1">{mat.label}</span>
     </div>
   );
 }

@@ -37,13 +37,22 @@ const MIN_HIT = 240;
 const LORI_SIZE = 260;
 const PLACEHOLDER = 150;
 
-/* The bag: 3 slots, bottom centre of the middle screen. */
-const SLOT_W = 170;
-const SLOT_H = 140;
-const SLOT_GAP = 32;
+/**
+ * The binding (station 3) isn't picked in the forest for now: the right screen
+ * stays empty and the workshop uses the first binding (wet rawhide).
+ * Set to true to bring the third pick back.
+ */
+const SHOW_BINDING_IN_FOREST = false;
+const forageMaterials = (tool: ToolSpec) => tool.materials.filter((m) => SHOW_BINDING_IN_FOREST || m.station !== 3);
+const BAG_SLOTS = SHOW_BINDING_IN_FOREST ? 3 : 2;
+
+/* The bag: one slot per piece, bottom centre of the middle screen. */
+const SLOT_W = 230;
+const SLOT_H = 170;
+const SLOT_GAP = 36;
 const BAG_PAD_X = 40;
 const BAG_PAD_Y = 16;
-const BAG_W = SLOT_W * 3 + SLOT_GAP * 2 + BAG_PAD_X * 2;
+const BAG_W = SLOT_W * BAG_SLOTS + SLOT_GAP * (BAG_SLOTS - 1) + BAG_PAD_X * 2;
 const BAG_H = SLOT_H + BAG_PAD_Y * 2;
 const BAG_X = SCREEN_WIDTH * 1.5 - BAG_W / 2;
 const BAG_Y = STAGE_HEIGHT - 24 - BAG_H;
@@ -75,6 +84,16 @@ function loriSpot(screen: number, boxes: Box[]) {
   const sp = clear ?? LORI_SPOTS[0];
   return { x: ox + sp.x, y: sp.y };
 }
+/* "Let's build!": the screens dim, the portal opens in a pool of light and
+   pulls everything in; each piece jumps up out of the bag first. */
+const SUCK = { x: SCREEN_WIDTH * 1.5, y: 520, w: 900 };
+const SUCK_FIRST_MS = 700;
+const SUCK_GAP_MS = 380;
+const SUCK_ITEM_MS = 1500;
+const SUCK_DONE_MS = SUCK_FIRST_MS + SUCK_GAP_MS * (BAG_SLOTS - 1) + SUCK_ITEM_MS;
+/** off to the workshop this long after the last piece goes in */
+const SUCK_AFTER_MS = 900;
+
 /** how long Lori's last sentence about a picked piece stays up before she moves on */
 const HOLD_AFTER_LAST_MS = 4000;
 const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WIDTH)));
@@ -82,7 +101,7 @@ const screenOf = (x: number) => Math.min(2, Math.max(0, Math.floor(x / SCREEN_WI
 /** Fit a sprite box inside the bag slot's picture area, keeping its shape. */
 function slotBox(i: number, from: Box): Box {
   const c = slotCenter(i);
-  const s = Math.min(100 / from.w, 80 / from.h);
+  const s = Math.min(130 / from.w, 95 / from.h);
   return { x: c.x - (from.w * s) / 2, y: c.y - (from.h * s) / 2, w: from.w * s, h: from.h * s };
 }
 
@@ -95,7 +114,9 @@ function slotBox(i: number, from: Box): Box {
  * - With all 3 in the bag, Lori asks "Let's build?" or "Swap a piece".
  * - "Let's build!" sucks the bag into a portal on the way to the workshop.
  */
-export function Forage({ tool, onComplete }: ForageProps) {
+export function Forage({ tool: fullTool, onComplete }: ForageProps) {
+  // only the pieces picked here (see SHOW_BINDING_IN_FOREST)
+  const tool = useMemo(() => ({ ...fullTool, materials: forageMaterials(fullTool) }), [fullTool]);
   const [chosen, setChosen] = useState<Record<string, MaterialVariant>>({});
   const [landed, setLanded] = useState<Record<string, boolean>>({});
   const [returning, setReturning] = useState<Record<string, boolean>>({});
@@ -115,6 +136,8 @@ export function Forage({ tool, onComplete }: ForageProps) {
    * about the piece before the screen goes dark and she flies to the next one.
    */
   const [holdScreen, setHoldScreen] = useState<number | null>(null);
+  /** bumped when the last piece goes into the portal (flash of light) */
+  const [suckFlash, setSuckFlash] = useState(0);
   const timers = useRef<number[]>([]);
   const flightId = useRef(0);
 
@@ -226,15 +249,51 @@ export function Forage({ tool, onComplete }: ForageProps) {
   function letsBuild() {
     if (!full || leaving) return;
     setLeaving(true);
-    Sound.whoosh();
-    timers.current.push(window.setTimeout(() => Sound.sparkle(), 350));
+    Sound.portalOpen();
+    tool.materials.forEach((_, i) => {
+      const start = SUCK_FIRST_MS + i * SUCK_GAP_MS;
+      timers.current.push(window.setTimeout(() => Sound.boing(), start));
+      timers.current.push(window.setTimeout(() => Sound.slurp(), start + SUCK_ITEM_MS * 0.6));
+    });
+    timers.current.push(
+      window.setTimeout(() => {
+        Sound.sparkle();
+        setSuckFlash(Date.now());
+      }, SUCK_DONE_MS),
+    );
     timers.current.push(
       window.setTimeout(() => {
         Sound.fanfare();
-        onComplete(resolveTool(tool, chosen));
-      }, 1500),
+        onComplete(resolveTool(fullTool, chosen));
+      }, SUCK_DONE_MS + SUCK_AFTER_MS),
     );
   }
+
+  // each piece jumps up out of the bag, hangs over the portal, then spirals in
+  const slotArt = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    if (!leaving) return;
+    const anims = slotArt.current.map((el, i) => {
+      if (!el) return null;
+      const c = slotCenter(i);
+      const dx = SUCK.x - c.x;
+      const dy = SUCK.y - c.y;
+      const side = i - (BAG_SLOTS - 1) / 2;
+      return el.animate(
+        [
+          { offset: 0, transform: 'translate(0, 0) scale(1) rotate(0deg)' },
+          { offset: 0.1, transform: 'translate(0, 14px) scale(1.2, 0.75) rotate(0deg)', easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+          { offset: 0.36, transform: `translate(${dx * 0.35 + side * 120}px, ${dy - 330}px) scale(1.7) rotate(${-14 * Math.sign(side || 1)}deg)`, easing: 'ease-in-out' },
+          { offset: 0.52, transform: `translate(${dx * 0.8 + side * 60}px, ${dy - 300}px) scale(1.6) rotate(${12 * Math.sign(side || 1)}deg)`, easing: 'ease-in' },
+          { offset: 0.72, transform: `translate(${dx + 130}px, ${dy - 110}px) scale(1.0) rotate(220deg)` },
+          { offset: 0.86, transform: `translate(${dx - 70}px, ${dy - 30}px) scale(0.5) rotate(440deg)` },
+          { offset: 1, transform: `translate(${dx}px, ${dy}px) scale(0) rotate(660deg)`, opacity: 0 },
+        ],
+        { duration: SUCK_ITEM_MS, delay: SUCK_FIRST_MS + i * SUCK_GAP_MS, fill: 'both', easing: 'linear' },
+      );
+    });
+    return () => anims.forEach((a) => a?.cancel());
+  }, [leaving]);
 
   /* Which screen to look at: the next material still to pick, one at a time. */
   const activeIdx = tool.materials.findIndex((m) => !chosen[m.id]);
@@ -261,7 +320,10 @@ export function Forage({ tool, onComplete }: ForageProps) {
                 : 'Tap a piece in your bag, or the other choice, to swap it!',
             ]
           : count === 0 && lastAction === 'pick'
-            ? [`Let’s build a ${tool.shortName}! We need 3 pieces.`, `First, pick ONE ${activeMat?.noun}. Choose one of the two!`]
+            ? [
+                `Let’s build a ${tool.shortName}! We need ${tool.materials.length === 2 ? 'two' : 'three'} pieces.`,
+                `First, pick ONE ${activeMat?.noun}. Choose one of the two!`,
+              ]
             : lastAction === 'return'
               ? ['Put back!', pickPrompt]
               : activeMat
@@ -354,23 +416,43 @@ export function Forage({ tool, onComplete }: ForageProps) {
             boxShadow: '6px 8px 0 rgba(59,42,30,0.35)',
           }}
         >
-          <span className="text-2xl font-extrabold tracking-widest text-green-200">
+          <span className="text-[2rem] font-extrabold tracking-widest text-green-200">
             STEP {activeIdx + 1} OF {tool.materials.length}
           </span>
           <span className="text-5xl font-extrabold text-white leading-tight">Pick ONE {activeMat.noun}</span>
-          <span className="text-2xl font-bold text-amber-200">Choose 1 of these 2</span>
+          <span className="text-[2rem] font-bold text-amber-200">Choose 1 of these 2</span>
         </div>
       )}
 
       {burst && <Sparkles key={burst.id} x={burst.x} y={burst.y} count={16} />}
 
-      {/* Portal the bag gets sucked into */}
-      <Portal x={SCREEN_WIDTH * 1.5} y={BAG_Y - 70} w={560} open={leaving} zIndex={19} />
+      {/* "Let's build!": everything dims except a pool of light round the portal */}
+      {leaving && <PortalSpotlight />}
+      <Portal x={SUCK.x} y={SUCK.y} w={SUCK.w} open={leaving} zIndex={19} />
+      {leaving && <SuckStreaks />}
+      {suckFlash > 0 && (
+        <>
+          <div
+            key={suckFlash}
+            className="absolute rounded-[50%] pointer-events-none anim-suck-flash"
+            style={{ left: SUCK.x - 450, top: SUCK.y - 300, width: 900, height: 600, zIndex: 24 }}
+          />
+          <Sparkles key={`s${suckFlash}`} x={SUCK.x} y={SUCK.y - 40} count={30} />
+        </>
+      )}
 
-      {/* Bag */}
+      {/* Bag (fades once everything has gone into the portal) */}
       <div
         className="absolute rounded-[2rem] bg-slate-900/75 backdrop-blur-md border-4 border-white/20 shadow-2xl"
-        style={{ left: BAG_X - 4, top: BAG_Y - 4, width: BAG_W + 8, height: BAG_H + 8, zIndex: 20 }}
+        style={{
+          left: BAG_X - 4,
+          top: BAG_Y - 4,
+          width: BAG_W + 8,
+          height: BAG_H + 8,
+          zIndex: 20,
+          opacity: suckFlash ? 0 : 1,
+          transition: 'opacity 0.5s',
+        }}
       />
       {tool.materials.map((mat, i) => {
         const pick = chosen[mat.id];
@@ -381,23 +463,28 @@ export function Forage({ tool, onComplete }: ForageProps) {
             key={mat.id}
             onPointerDown={() => tapReturn(mat.id)}
             disabled={!shown || leaving}
-            className="absolute flex flex-col items-center justify-center rounded-2xl border-4 transition-colors"
+            className="absolute flex flex-col items-center justify-center rounded-2xl border-4 transition-[colors,opacity] duration-500"
             style={{
               left: c.x - SLOT_W / 2,
               top: BAG_Y + BAG_PAD_Y,
               width: SLOT_W,
               height: SLOT_H,
-              zIndex: 21,
+              // above the portal streaks while the pieces jump in
+              zIndex: leaving ? 23 : 21,
+              opacity: suckFlash ? 0 : 1,
               borderColor: shown ? '#4ade80' : 'rgba(255,255,255,0.3)',
               backgroundColor: shown ? 'rgba(74,222,128,0.2)' : 'rgba(0,0,0,0.35)',
             }}
           >
             {shown ? (
-              <div
-                className={`flex flex-col items-center ${leaving ? 'anim-portal-suck' : ''}`}
-                style={{ ['--rise' as string]: '170px', animationDelay: `${i * 0.12}s` }}
-              >
-                <div className="w-[100px] h-20 flex items-center justify-center">
+              <div className="flex flex-col items-center">
+                <div
+                  ref={(el) => {
+                    slotArt.current[i] = el;
+                  }}
+                  className="w-[130px] h-[95px] flex items-center justify-center"
+                  style={{ position: 'relative', zIndex: 25 }}
+                >
                   <AssetImage
                     assetKey={pick.rawAsset}
                     category={mat.category}
@@ -405,17 +492,22 @@ export function Forage({ tool, onComplete }: ForageProps) {
                     showLabel={false}
                   />
                 </div>
-                <span className="text-base font-bold text-green-200 mt-1 truncate max-w-[150px]">{pick.label}</span>
+                <span
+                  className="text-[1.6rem] leading-tight font-extrabold text-green-200 mt-1 truncate max-w-[215px]"
+                  style={{ opacity: leaving ? 0 : 1, transition: 'opacity 0.3s' }}
+                >
+                  {pick.label}
+                </span>
                 {!leaving && (
-                  <div className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-sky-500 border-2 border-white flex items-center justify-center text-white text-xl font-extrabold shadow-lg">
+                  <div className="absolute -top-4 -right-4 w-14 h-14 rounded-full bg-sky-500 border-4 border-white flex items-center justify-center text-white text-3xl font-extrabold shadow-lg">
                     ↩
                   </div>
                 )}
               </div>
             ) : (
               <>
-                <span className="text-white/50 text-5xl font-bold">?</span>
-                <span className="text-sm font-bold text-amber-200/80 mt-1 uppercase tracking-wider">
+                <span className="text-white/50 text-6xl font-bold">?</span>
+                <span className="text-xl font-extrabold text-amber-200/90 mt-1 uppercase tracking-wide">
                   {i + 1}: {mat.noun}
                 </span>
               </>
@@ -540,7 +632,7 @@ function SceneItem({ opt, hidden, ghost, swapTarget, glow, disabled, onTap }: It
       </div>
       {(!hidden || ghost) && (
         <span
-          className={`absolute -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-1 text-xl font-extrabold shadow-lg ${
+          className={`absolute -translate-x-1/2 whitespace-nowrap rounded-full px-6 py-2 text-[2.1rem] leading-tight font-extrabold shadow-lg ${
             ghost ? 'bg-sky-600/90 text-white' : swapTarget ? 'bg-slate-800/70 text-white/80' : 'bg-slate-900/70 text-amber-100'
           }`}
           style={{ top: Math.min(hitH - 8, box.y - top + box.h + 12), left: labelCenter - left }}
@@ -554,7 +646,8 @@ function SceneItem({ opt, hidden, ghost, swapTarget, glow, disabled, onTap }: It
 
 function resolveTool(tool: ToolSpec, picks: Record<string, MaterialVariant>): ResolvedTool {
   const materials = tool.materials.map((mat) => {
-    const v = picks[mat.id];
+    // pieces not picked in the forest (the binding, for now) use their first choice
+    const v = picks[mat.id] ?? mat.variants[0];
     const m: ResolvedMaterial = {
       id: mat.id,
       label: mat.label,
@@ -588,4 +681,69 @@ function resolveTool(tool: ToolSpec, picks: Record<string, MaterialVariant>): Re
     originFact: tool.originFact,
     summary: tool.summary,
   };
+}
+
+/** Dims all three screens except a pool of light around the portal. */
+function PortalSpotlight() {
+  return (
+    <>
+      <div
+        className="absolute inset-0 pointer-events-none anim-fade-in"
+        style={{
+          zIndex: 18,
+          background: `radial-gradient(ellipse 760px 520px at ${SUCK.x}px ${SUCK.y}px, rgba(4,10,24,0) 0%, rgba(4,10,24,0.25) 45%, rgba(4,10,24,0.66) 100%)`,
+        }}
+      />
+      {/* light rising out of the portal */}
+      <div
+        className="absolute pointer-events-none anim-portal-beam"
+        style={{
+          left: SUCK.x - 330,
+          top: SUCK.y - 760,
+          width: 660,
+          height: 780,
+          zIndex: 18,
+          background: 'linear-gradient(to top, rgba(167,243,208,0.55), rgba(72,183,158,0.18) 55%, transparent)',
+          clipPath: 'polygon(18% 100%, 82% 100%, 100% 0, 0 0)',
+          mixBlendMode: 'screen',
+        }}
+      />
+    </>
+  );
+}
+
+/** Streaks of light being pulled into the portal from all around. */
+const STREAKS = 36;
+function SuckStreaks() {
+  return (
+    <div className="absolute pointer-events-none" style={{ left: SUCK.x, top: SUCK.y, zIndex: 22 }}>
+      {Array.from({ length: STREAKS }, (_, i) => {
+        const a = (i / STREAKS) * Math.PI * 2 + (i % 3) * 0.2;
+        const r = 520 + (i % 4) * 90;
+        const sx = Math.cos(a) * r;
+        const sy = Math.sin(a) * r * 0.42;
+        const rot = (Math.atan2(sy, sx) * 180) / Math.PI;
+        return (
+          <span
+            key={i}
+            className="absolute anim-suck-streak"
+            style={
+              {
+                left: -40,
+                top: -4,
+                width: 80 + (i % 3) * 30,
+                height: 8,
+                borderRadius: 8,
+                background: i % 2 ? 'linear-gradient(to right, #ffffff, rgba(167,243,208,0))' : 'linear-gradient(to right, #a7f3d0, rgba(72,183,158,0))',
+                '--sx': `${sx}px`,
+                '--sy': `${sy}px`,
+                '--rot': `${rot}deg`,
+                animationDelay: `${-(i * 0.137) % 1.1}s`,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
+    </div>
+  );
 }

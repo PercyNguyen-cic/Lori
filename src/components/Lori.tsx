@@ -255,7 +255,7 @@ export default function Lori({
         >
           {/* name tag */}
           <div
-            className="absolute -top-5 left-6 rounded-full px-4 py-0.5 text-xl font-extrabold text-white z-10"
+            className="absolute -top-8 left-6 rounded-full px-6 py-1 text-[2.1rem] leading-tight font-extrabold text-white z-10"
             style={{ background: '#16a34a', border: `4px solid ${INK}` }}
           >
             Lori
