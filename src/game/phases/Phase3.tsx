@@ -18,6 +18,12 @@ interface AssembleProps {
 }
 
 const STATION_X = [960, 2880, 4800]; // centre of each screen
+/**
+ * TRY-OUT: how the workshop looks.
+ *   'conveyor' — the factory: workshop background + a conveyor belt.
+ *   'portal'   — the title screen's swirly background; each piece rides on its own portal.
+ */
+const WORKSHOP_LOOK: 'conveyor' | 'portal' = 'portal';
 const BELT_Y = 700;
 const BELT_H = 120;
 /** pieces rest with their bottom edge here */
@@ -298,8 +304,11 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
             : bound
               ? 'Beautiful! Your tool is complete!'
               : drawnPx >= DONE_AFTER_PX
-                ? [`Wrap the ${mat3.variantLabel} around the joint!`, 'Draw as much as you like, then tap Done!']
-                : [`Wrap the ${mat3.variantLabel} around the joint!`, 'Draw the string with your finger, any way you like!'];
+                ? [`Keep drawing the ${mat3.variantLabel} with your finger, or tap Done when it’s tied on tight!`]
+                : [
+                    `Now tie it together! Use your finger to draw the ${mat3.variantLabel} right where the stone meets the ${tool.id === 'arrow' ? 'shaft' : 'handle'}.`,
+                    'Rub your finger back and forth over the glowing circle to wrap it round!',
+                  ];
 
   const strip = useAsset(['conveyor_strip']);
   const stripShift = ((beltOffset % STAGE_WIDTH) + STAGE_WIDTH) % STAGE_WIDTH;
@@ -307,16 +316,24 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
   return (
     <div ref={stageRef} className="absolute inset-0 anim-wipe-in select-none">
       <AssetImage
-        assetKey="bg_conveyor"
+        assetKey={WORKSHOP_LOOK === 'portal' ? 'menu_background' : 'bg_conveyor'}
         className="absolute inset-0 w-full h-full object-cover"
         showLabel={false}
       />
+
+      {/* Portal look: the handle and the stone each ride on a portal instead of the belt */}
+      {WORKSHOP_LOOK === 'portal' && arrived[1] && layout.ready && (
+        <Portal x={toolX} y={TOOL_BOTTOM - 10} w={Math.max(380, layout.w * 0.9)} open zIndex={9} />
+      )}
+      {WORKSHOP_LOOK === 'portal' && arrived[0] && !attached && (
+        <Portal x={stoneX} y={TOOL_BOTTOM - 10} w={Math.max(300, stoneW * 2.2)} open zIndex={9} />
+      )}
 
       {/* Conveyor belt — two copies side by side so it never shows a gap
           while sliding right. Add conveyor_strip.png to replace the stripes. */}
       <div
         className="absolute pointer-events-none overflow-hidden"
-        style={{ left: 0, top: BELT_Y, width: STAGE_WIDTH, height: BELT_H, zIndex: 5 }}
+        style={{ left: 0, top: BELT_Y, width: STAGE_WIDTH, height: BELT_H, zIndex: 5, display: WORKSHOP_LOOK === 'portal' ? 'none' : undefined }}
       >
         <div
           className="absolute top-0 flex"

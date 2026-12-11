@@ -61,12 +61,13 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
 
   return (
     <div className="absolute inset-0 anim-fade-in">
+      {/* the swirly time-portal background from the title screen */}
       <AssetImage
-        assetKey="bg_museum"
+        assetKey="menu_background"
         className="absolute inset-0 w-full h-full object-cover"
         showLabel={false}
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-900/40 to-slate-900/70" />
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-900/25 to-slate-900/55" />
 
       {/* ── Left screen: history ── */}
       <div
