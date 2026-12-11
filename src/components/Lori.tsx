@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import AssetImage from './AssetImage';
 import Float from './Float';
 import { Sound } from '@/game/sound';
+import { cameraFollowLori } from '@/game/camera';
 
 interface LoriProps {
   pose: 'drop' | 'wave' | 'talk' | 'celebrate';
@@ -179,6 +180,8 @@ export default function Lori({
 
   /* Moving: twinkle and loop on the spot first (so eyes find her), then fly. */
   const [takeoffId, setTakeoffId] = useState(0);
+  // the "follow the action" view goes where she's going
+  useEffect(() => cameraFollowLori(x), [x]);
   useEffect(() => {
     const dx = x - pos.x;
     const dy = y - pos.y;

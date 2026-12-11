@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Lori from '@/components/Lori';
+import { cameraFocus } from '@/game/camera';
 import AssetImage from '@/components/AssetImage';
 import Celebration, { Sunburst } from '@/components/Celebration';
 import Assembly, { useAssemblyLayout, CHIPPED } from '@/components/Assembly';
@@ -32,7 +33,13 @@ export function Reveal({ tool, paintPng, onMakeAnother, onAllDone }: RevealProps
   useEffect(() => {
     const t = setTimeout(() => setShowButtons(true), 1500);
     Sound.celebrate();
-    return () => clearTimeout(t);
+    // "follow the action" view: start on the finished tool, then go with the photos to screen 1
+    const look = setTimeout(() => cameraFocus(0), PHOTO_LOOK_MS);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(look);
+      cameraFocus(null);
+    };
   }, []);
 
   // Nobody touching the museum screen for a while → say goodbye by itself.
@@ -174,6 +181,8 @@ const TABLE_SPOTS = [
 ];
 /** when the photos have finished flying to the left screen (ms) */
 const PHOTO_ARRIVE_MS = 5600;
+/** when the photos lift off the table (the follow view pans left with them) */
+const PHOTO_LOOK_MS = 2700;
 
 function HistoryPhoto({ assetKey, caption, index }: { assetKey: string; caption: string; index: number }) {
   const photo = useAsset([assetKey]);

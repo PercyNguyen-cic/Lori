@@ -1,33 +1,68 @@
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { STAGE_WIDTH, STAGE_HEIGHT, SCREEN_WIDTH } from '@/game/toolData';
 import { Music } from '@/game/sound';
+import { cameraTarget, subscribeCamera } from '@/game/camera';
 
 interface StageProps {
   children: ReactNode;
   className?: string;
 }
 
-type View = 'all' | 'single';
+type View = 'all' | 'follow' | 'single';
+const VIEWS: View[] = ['all', 'follow', 'single'];
+const VIEW_INFO: Record<View, { name: string; hint: string }> = {
+  all: { name: 'All 3 screens', hint: 'For the 3-screen setup' },
+  follow: { name: 'Follow the action · 2 screens', hint: 'Shows 2 screens and slides to wherever Lori is' },
+  single: { name: 'One screen', hint: '← → or 1 2 3 to switch screens' },
+};
+const VIEW_KEY = 'lori-view-mode';
+
+function savedView(): View {
+  try {
+    const v = localStorage.getItem(VIEW_KEY) as View | null;
+    return v && VIEWS.includes(v) ? v : 'all';
+  } catch {
+    return 'all';
+  }
+}
 
 /**
  * Scales the fixed 5760x1080 stage to fit the window.
  *
- * Keys (for previewing on one monitor):
- *   Space       toggle between all 3 screens and one screen at a time
+ * Keys:
+ *   Space       cycle the view: all 3 screens → follow the action (2 screens) → one screen
  *   ← / →       move between screens in one-screen view (also 1 / 2 / 3)
  *   D           toggle the temporary screen-divider lines
  *   M           mute / unmute the music
  *
- * On the real 3-screen setup leave it on "all 3" — the window is exactly
- * 5760x1080 so there's no empty space.
+ * The view is remembered on this computer. On the real 3-screen setup use
+ * "All 3 screens" (the window is exactly 5760x1080, so there's no empty space);
+ * with only 2 screens use "Follow the action".
  */
 export default function Stage({ children, className = '' }: StageProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: STAGE_WIDTH, h: STAGE_HEIGHT });
   const [dividers, setDividers] = useState(true);
-  const [view, setView] = useState<View>('all');
+  const [view, setView] = useState<View>(savedView);
   const [screen, setScreen] = useState(1);
-  const [toast, setToast] = useState<{ text: string; id: number } | null>(null);
+  const [toast, setToast] = useState<{ view: View; text?: string; id: number } | null>(null);
+  // follow view: which pair of screens is showing (0 = screens 1+2, 1 = screens 2+3, 0.5 = the middle)
+  const [followStart, setFollowStart] = useState(0.5);
+
+  useEffect(() => {
+    const update = () => {
+      const t = cameraTarget();
+      setFollowStart((prev) => {
+        if (t === 'center') return 0.5;
+        if (t === 0) return 0;
+        if (t === 2) return 1;
+        // screen 2 is in both pairs: stay put unless we were in the middle
+        return prev === 0.5 ? 0 : prev;
+      });
+    };
+    update();
+    return subscribeCamera(update);
+  }, []);
 
   useEffect(() => {
     function update() {
@@ -46,11 +81,13 @@ export default function Stage({ children, className = '' }: StageProps) {
         e.preventDefault();
         if (e.repeat) return;
         setView((v) => {
-          const next = v === 'all' ? 'single' : 'all';
-          setToast({
-            text: next === 'single' ? 'One screen · ← → to switch · Space for all 3' : 'All 3 screens',
-            id: Date.now(),
-          });
+          const next = VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length];
+          try {
+            localStorage.setItem(VIEW_KEY, next);
+          } catch {
+            /* not remembered, that's fine */
+          }
+          setToast({ view: next, id: Date.now() });
           return next;
         });
       } else if (e.key === 'ArrowRight') {
@@ -63,7 +100,7 @@ export default function Stage({ children, className = '' }: StageProps) {
         setDividers((prev) => !prev);
       } else if (e.key === 'm' || e.key === 'M') {
         const muted = Music.toggleMute();
-        setToast({ text: muted ? 'Music off' : 'Music on', id: Date.now() });
+        setToast((t) => ({ view: t?.view ?? 'all', text: muted ? 'Music off' : 'Music on', id: Date.now() }));
       }
     }
     window.addEventListener('keydown', handleKey, true);
@@ -72,25 +109,35 @@ export default function Stage({ children, className = '' }: StageProps) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
+    const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
   const single = view === 'single';
-  const viewW = single ? SCREEN_WIDTH : STAGE_WIDTH;
+  const follow = view === 'follow';
+  const viewW = single ? SCREEN_WIDTH : follow ? SCREEN_WIDTH * 2 : STAGE_WIDTH;
   const scale = Math.min(size.w / viewW, size.h / STAGE_HEIGHT);
-  // In one-screen view, slide the stage so the chosen screen is centred.
-  const shift = single ? (STAGE_WIDTH / 2 - (SCREEN_WIDTH * screen + SCREEN_WIDTH / 2)) * scale : 0;
+  // slide the stage so the part being shown is centred
+  const viewCentre = single
+    ? SCREEN_WIDTH * screen + SCREEN_WIDTH / 2
+    : follow
+      ? SCREEN_WIDTH * (followStart + 1)
+      : STAGE_WIDTH / 2;
+  const shift = (STAGE_WIDTH / 2 - viewCentre) * scale;
+  // which screens are on show (for the little map in the pop-up)
+  const visible = (i: number) =>
+    single ? i === screen : follow ? (followStart === 0.5 ? i === 1 : i === followStart || i === followStart + 1) : true;
 
   return (
-    <div ref={wrapRef} className="fixed inset-0 flex items-center justify-center overflow-hidden">
+    <div ref={wrapRef} className="fixed inset-0 flex items-center justify-center overflow-hidden bg-black">
       <div
         className="relative origin-center shrink-0"
         style={{
           width: STAGE_WIDTH,
           height: STAGE_HEIGHT,
           transform: `translateX(${shift}px) scale(${scale})`,
-          transition: 'transform 0.45s cubic-bezier(0.45, 0, 0.25, 1)',
+          // the follow camera glides; switching views is quicker
+          transition: follow ? 'transform 1.1s cubic-bezier(0.45, 0, 0.25, 1)' : 'transform 0.45s cubic-bezier(0.45, 0, 0.25, 1)',
         }}
       >
         <div className={`absolute inset-0 ${className}`}>{children}</div>
@@ -123,10 +170,28 @@ export default function Stage({ children, className = '' }: StageProps) {
       {toast && (
         <div
           key={toast.id}
-          className="absolute bottom-6 left-1/2 -translate-x-1/2 anim-fade-in rounded-full bg-slate-900/85 px-5 py-2 text-white text-sm font-bold pointer-events-none"
+          className="absolute top-6 left-1/2 -translate-x-1/2 anim-bubble-bounce flex items-center gap-5 rounded-2xl bg-slate-900/90 border-2 border-white/25 px-6 py-4 text-white shadow-2xl pointer-events-none"
           style={{ zIndex: 100 }}
         >
-          {toast.text}
+          {toast.text ? (
+            <span className="text-lg font-bold">{toast.text}</span>
+          ) : (
+            <>
+              {/* little map of the three screens, the ones on show lit up */}
+              <div className="flex gap-1">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    className={`w-9 h-6 rounded border-2 ${visible(i) ? 'bg-amber-400 border-amber-200' : 'bg-white/10 border-white/30'}`}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-col">
+                <span className="text-lg font-extrabold leading-tight">{VIEW_INFO[toast.view].name}</span>
+                <span className="text-sm text-white/70">{VIEW_INFO[toast.view].hint} · Space to change</span>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

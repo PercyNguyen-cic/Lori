@@ -3,6 +3,7 @@ import ClockWarp from '@/components/ClockWarp';
 import { preloadAllAssets } from '@/game/assets';
 import IdleReset from '@/components/IdleReset';
 import Stage from '@/components/Stage';
+import { cameraFocus } from '@/game/camera';
 import { LoadingScreen } from '@/game/phases/LoadingScreen';
 import { Greeting, Select } from '@/game/phases/Phase1';
 import { Forage } from '@/game/phases/Phase2';
@@ -26,6 +27,10 @@ export default function App() {
     // music from the moment the site opens (see Music.start for the autoplay rule)
     Music.start();
   }, []);
+  // "follow the action" view: the title screens look at the middle, then follow Lori
+  useEffect(() => {
+    cameraFocus(phase === 'boot' || phase === 'loading' || phase === 'warp' ? 'center' : null);
+  }, [phase]);
   const [selectedTool, setSelectedTool] = useState<ToolSpec | null>(null);
   const [resolvedTool, setResolvedTool] = useState<ResolvedTool | null>(null);
   const [paintPng, setPaintPng] = useState<string | null>(null);
