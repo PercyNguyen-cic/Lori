@@ -54,6 +54,12 @@ function bindingMaterial(toolId: string): MaterialSpec {
   };
 }
 
+/**
+ * Tools left off the Pick a Tool screen until their art is drawn (their screen
+ * stays empty). Take an id out of this list to show that tool again.
+ */
+export const HIDDEN_TOOLS: string[] = ['spear'];
+
 export const TOOLS: ToolSpec[] = [
   {
     id: 'arrow',

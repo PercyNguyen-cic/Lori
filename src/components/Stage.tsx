@@ -109,7 +109,7 @@ export default function Stage({ children, className = '' }: StageProps) {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2600);
+    const t = setTimeout(() => setToast(null), 3000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -168,30 +168,40 @@ export default function Stage({ children, className = '' }: StageProps) {
       )}
 
       {toast && (
+        // sized to the window (vh) so it reads on a big wall as well as a laptop
+        <div className="absolute inset-x-0 flex justify-center pointer-events-none" style={{ zIndex: 100, top: '4vh' }}>
         <div
           key={toast.id}
-          className="absolute top-6 left-1/2 -translate-x-1/2 anim-bubble-bounce flex items-center gap-5 rounded-2xl bg-slate-900/90 border-2 border-white/25 px-6 py-4 text-white shadow-2xl pointer-events-none"
-          style={{ zIndex: 100 }}
+          className="anim-bubble-bounce flex items-center whitespace-nowrap rounded-[2vh] bg-slate-900/90 border-white/30 text-white shadow-2xl"
+          style={{ gap: '2.5vh', padding: '2.2vh 3.5vh', borderWidth: '0.35vh' }}
         >
           {toast.text ? (
-            <span className="text-lg font-bold">{toast.text}</span>
+            <span className="font-extrabold" style={{ fontSize: 'min(4.5vh, 2.4vw)' }}>
+              {toast.text}
+            </span>
           ) : (
             <>
               {/* little map of the three screens, the ones on show lit up */}
-              <div className="flex gap-1">
+              <div className="flex" style={{ gap: '0.8vh' }}>
                 {[0, 1, 2].map((i) => (
                   <div
                     key={i}
-                    className={`w-9 h-6 rounded border-2 ${visible(i) ? 'bg-amber-400 border-amber-200' : 'bg-white/10 border-white/30'}`}
+                    className={visible(i) ? 'bg-amber-400 border-amber-200' : 'bg-white/10 border-white/30'}
+                    style={{ width: '8vh', height: '4.5vh', borderRadius: '0.8vh', borderWidth: '0.35vh' }}
                   />
                 ))}
               </div>
               <div className="flex flex-col">
-                <span className="text-lg font-extrabold leading-tight">{VIEW_INFO[toast.view].name}</span>
-                <span className="text-sm text-white/70">{VIEW_INFO[toast.view].hint} · Space to change</span>
+                <span className="font-extrabold leading-tight" style={{ fontSize: 'min(4.5vh, 2.4vw)' }}>
+                  {VIEW_INFO[toast.view].name}
+                </span>
+                <span className="text-white/75" style={{ fontSize: 'min(2.6vh, 1.4vw)' }}>
+                  {VIEW_INFO[toast.view].hint} · Space to change
+                </span>
               </div>
             </>
           )}
+        </div>
         </div>
       )}
     </div>

@@ -4,7 +4,7 @@ import Portal from '@/components/Portal';
 import AssetImage from '@/components/AssetImage';
 import Float from '@/components/Float';
 import { useAsset } from '@/game/assets';
-import { TOOLS, SCREEN_WIDTH } from '@/game/toolData';
+import { TOOLS, HIDDEN_TOOLS, SCREEN_WIDTH } from '@/game/toolData';
 import { Sound } from '@/game/sound';
 import type { ToolSpec } from '@/game/types';
 
@@ -135,7 +135,8 @@ export function Select({ onSelect }: SelectProps) {
         Pick a Tool to Build!
       </h1>
 
-      {TOOLS.map((tool, i) => (
+      {/* each tool keeps its own screen; hidden ones just leave theirs empty */}
+      {TOOLS.map((tool, i) => !HIDDEN_TOOLS.includes(tool.id) && (
         <ToolChoice
           key={tool.id}
           tool={tool}

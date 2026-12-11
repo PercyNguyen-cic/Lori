@@ -38,11 +38,11 @@ const LORI_SIZE = 260;
 const PLACEHOLDER = 150;
 
 /**
- * The binding (station 3) isn't picked in the forest for now: the right screen
- * stays empty and the workshop uses the first binding (wet rawhide).
- * Set to true to bring the third pick back.
+ * Whether the binding (station 3) is picked in the forest, on the right screen.
+ * If false, that screen stays empty and the workshop uses the first binding
+ * (wet rawhide).
  */
-const SHOW_BINDING_IN_FOREST = false;
+const SHOW_BINDING_IN_FOREST = true;
 const forageMaterials = (tool: ToolSpec) => tool.materials.filter((m) => SHOW_BINDING_IN_FOREST || m.station !== 3);
 const BAG_SLOTS = SHOW_BINDING_IN_FOREST ? 3 : 2;
 
@@ -136,6 +136,8 @@ export function Forage({ tool: fullTool, onComplete }: ForageProps) {
    * about the piece before the screen goes dark and she flies to the next one.
    */
   const [holdScreen, setHoldScreen] = useState<number | null>(null);
+  /** bumped when a piece is picked: Lori twinkles */
+  const [sparkle, setSparkle] = useState(0);
   /** bumped when the last piece goes into the portal (flash of light) */
   const [suckFlash, setSuckFlash] = useState(0);
   const timers = useRef<number[]>([]);
@@ -222,6 +224,7 @@ export function Forage({ tool: fullTool, onComplete }: ForageProps) {
     setLoriScreen(screenOf(opt.box.x + opt.box.w / 2));
     setLastAction('pick');
     setLastPick(opt.variant);
+    setSparkle((n) => n + 1);
     const bagFull = tool.materials.every((m) => m.id === opt.materialId || chosen[m.id]);
     setHoldScreen(bagFull ? null : screenOf(opt.box.x + opt.box.w / 2));
   }
@@ -529,6 +532,7 @@ export function Forage({ tool: fullTool, onComplete }: ForageProps) {
         bubble="right"
         onLastPage={() => setDoneTalking(loriSig)}
         nextSignal={nextSignal}
+        sparkleSignal={sparkle}
       />
 
       {/* Lori's question, under her so it's on the screen the kid is at.

@@ -22,6 +22,8 @@ interface LoriProps {
   chimeOnChange?: boolean;
   /** use the bigger flying animation */
   bigFly?: boolean;
+  /** bump this number to make her twinkle (a ring of stars, no movement) */
+  sparkleSignal?: number;
   /** called once the last page of the message is showing */
   onLastPage?: () => void;
   /** bump this number to turn to the next page (e.g. when the screen is tapped) */
@@ -31,7 +33,8 @@ interface LoriProps {
 /** How long Lori takes to fly between spots (ms). */
 export const LORI_FLIGHT_MS = 1700;
 /** the twinkle-and-loop before she flies off (ms) */
-const TAKEOFF_MS = 650;
+/** pause between being sent somewhere and setting off (lets the bubble duck away first) */
+const TAKEOFF_MS = 250;
 /** gentle ease in and out, no sudden starts or stops */
 const FLIGHT_EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
 /** Longest page before it's split in two (characters). */
@@ -98,6 +101,7 @@ export default function Lori({
   bubble = 'above',
   chimeOnChange = true,
   bigFly = false,
+  sparkleSignal = 0,
   onLastPage,
   nextSignal = 0,
 }: LoriProps) {
@@ -178,8 +182,18 @@ export default function Lori({
     setBounceId((b) => b + 1);
   }
 
-  /* Moving: twinkle and loop on the spot first (so eyes find her), then fly. */
+  /* Twinkle: a ring of stars round her when sparkleSignal is bumped (e.g. a piece was picked). */
   const [takeoffId, setTakeoffId] = useState(0);
+  const firstSparkle = useRef(true);
+  useEffect(() => {
+    if (firstSparkle.current) {
+      firstSparkle.current = false;
+      return;
+    }
+    setTakeoffId((t) => t + 1);
+    Sound.sparkle();
+  }, [sparkleSignal]);
+  /* Moving: she just flies over (leaning into the turn). */
   // the "follow the action" view goes where she's going
   useEffect(() => cameraFollowLori(x), [x]);
   useEffect(() => {
@@ -189,9 +203,7 @@ export default function Lori({
       setPos({ x, y });
       return;
     }
-    setTakeoffId((t) => t + 1);
     setFlying(true);
-    Sound.sparkle();
     const go = setTimeout(() => {
       setPos({ x, y });
       setLean(dx > 0 ? 8 : dx < 0 ? -8 : 0);
@@ -326,7 +338,7 @@ export default function Lori({
         }}
       >
         {takeoffId > 0 && <TakeoffStars key={takeoffId} size={size} />}
-        <div key={`t${takeoffId}`} className={takeoffId > 0 ? 'anim-lori-takeoff w-full h-full' : 'w-full h-full'}>
+        <div className="w-full h-full">
           <div key={hopId} className="anim-lori-hop w-full h-full">
             {pose === 'drop' ? (
               <div className="anim-drop-in w-full h-full">

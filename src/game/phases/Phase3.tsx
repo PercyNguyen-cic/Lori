@@ -242,7 +242,11 @@ export function Assemble({ tool, onComplete }: AssembleProps) {
               toolXRef.current = x;
               setToolX(x);
             },
-            () => dropFrom(2, STATION_X[2], () => setStep('bind')),
+            // nothing drops out for the binding (it's drawn on), so no portal here
+            () => {
+              setArrived((arr) => arr.map((v, i) => (i === 2 ? true : v)));
+              later(() => setStep('bind'), 300);
+            },
           ),
         1000,
       );
